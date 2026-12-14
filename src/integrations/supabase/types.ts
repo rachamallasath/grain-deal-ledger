@@ -219,6 +219,7 @@ export type Database = {
           invoice_no: string | null
           paid_by: string
           payee_party_id: string | null
+          payer: string
           side: Database["public"]["Enums"]["expense_side"]
           tax_inclusive: boolean
           updated_at: string
@@ -239,6 +240,7 @@ export type Database = {
           invoice_no?: string | null
           paid_by?: string
           payee_party_id?: string | null
+          payer?: string
           side?: Database["public"]["Enums"]["expense_side"]
           tax_inclusive?: boolean
           updated_at?: string
@@ -258,6 +260,7 @@ export type Database = {
           invoice_no?: string | null
           paid_by?: string
           payee_party_id?: string | null
+          payer?: string
           side?: Database["public"]["Enums"]["expense_side"]
           tax_inclusive?: boolean
           updated_at?: string
@@ -316,6 +319,7 @@ export type Database = {
           loading_date: string | null
           lr_no: string | null
           paid_by: string
+          payer: string
           remarks: string | null
           status: Database["public"]["Enums"]["truck_status"]
           supplier_net_kg: number
@@ -339,6 +343,7 @@ export type Database = {
           loading_date?: string | null
           lr_no?: string | null
           paid_by?: string
+          payer?: string
           remarks?: string | null
           status?: Database["public"]["Enums"]["truck_status"]
           supplier_net_kg?: number
@@ -361,6 +366,7 @@ export type Database = {
           loading_date?: string | null
           lr_no?: string | null
           paid_by?: string
+          payer?: string
           remarks?: string | null
           status?: Database["public"]["Enums"]["truck_status"]
           supplier_net_kg?: number
@@ -1691,6 +1697,7 @@ export type Database = {
           paid_by: string | null
           payee_name: string | null
           payee_party_id: string | null
+          payer: string | null
           side: Database["public"]["Enums"]["expense_side"] | null
           tax: number | null
           tax_inclusive: boolean | null
@@ -1968,6 +1975,7 @@ export type Database = {
           loading_date: string | null
           lr_no: string | null
           paid_by: string | null
+          payer: string | null
           remarks: string | null
           shortage_kg: number | null
           shortage_pct: number | null

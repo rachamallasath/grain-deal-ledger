@@ -1,3 +1,4 @@
+import { settleHint } from "./expense-form";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,7 +28,7 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
   const [f, setF] = useState<Truck>({ deal_id: dealId, vehicle_no: "" });
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (open) setF(truck ? { ...truck } : { deal_id: dealId, vehicle_no: "", status: "pending_loading", supplier_net_kg: 0, freight_rate: 0, freight_rate_unit: rateUnit, paid_by: "us" });
+    if (open) setF(truck ? { ...truck } : { deal_id: dealId, vehicle_no: "", status: "pending_loading", supplier_net_kg: 0, freight_rate: 0, freight_rate_unit: rateUnit, paid_by: "us", payer: "us" });
   }, [open, truck, dealId, rateUnit]);
   const set = <K extends keyof Truck>(k: K, v: Truck[K]) => setF((p) => ({ ...p, [k]: v }));
 
@@ -66,7 +67,12 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
             </Select></div>
           <div className="space-y-1"><Label>Loading date</Label><Input type="date" value={f.loading_date ?? ""} onChange={(e) => set("loading_date", e.target.value || null)} /></div>
           <div className="space-y-1"><Label>Cost borne by</Label>
-            <Select value={f.paid_by ?? "us"} onValueChange={(v) => set("paid_by", v)}>
+            <Select value={f.paid_by ?? "us"} onValueChange={(v) => setF((p) => ({ ...p, paid_by: v, payer: (p.payer ?? "us") === (p.paid_by ?? "us") ? v : (p.payer ?? "us") }))}>
+              <SelectTrigger aria-label="Freight cost borne by"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="supplier">Seller</SelectItem><SelectItem value="buyer">Buyer</SelectItem><SelectItem value="us">Us</SelectItem></SelectContent>
+            </Select></div>
+          <div className="space-y-1"><Label>Paid by</Label>
+            <Select value={f.payer ?? "us"} onValueChange={(v) => set("payer", v)}>
               <SelectTrigger aria-label="Freight paid by"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="supplier">Seller</SelectItem><SelectItem value="buyer">Buyer</SelectItem><SelectItem value="us">Us</SelectItem></SelectContent>
             </Select></div>
@@ -79,7 +85,7 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
             <Input id="freight" type="number" min={0} step="0.01" value={f.freight_rate ?? 0} onChange={(e) => set("freight_rate", Number(e.target.value))} />
           </div>
           <p className="text-xs text-muted-foreground sm:col-span-2">Freight is worked out from the unloaded weight entered in the Buyer tab. Freight for this truck: {inr(freight)}.</p>
-          <p className="text-xs text-muted-foreground sm:col-span-2">{f.paid_by === "supplier" ? "Deducted from the supplier payment; not charged to our profit." : f.paid_by === "buyer" ? "Added to the buyer’s bill; not charged to our profit." : "Included in our transport expense and profit calculation."}</p>
+          <p className="text-xs text-muted-foreground sm:col-span-2">{settleHint(f.paid_by ?? "us", f.payer ?? "us")}</p>
           <div className="space-y-1 sm:col-span-2"><Label>Remarks</Label><Textarea rows={2} value={f.remarks ?? ""} onChange={(e) => set("remarks", e.target.value)} /></div>
           <p className="text-xs text-muted-foreground sm:col-span-2">Freight advances and payments are recorded with “Pay freight” so each rupee is counted once.</p>
         </div>

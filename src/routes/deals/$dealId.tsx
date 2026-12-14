@@ -115,7 +115,7 @@ function DealBody() {
             <TableBody>{rows.map((e) => (
               <TableRow key={e.id}>
                 <TableCell className="whitespace-nowrap">{fmtDate(e.expense_date)}</TableCell><TableCell>{e.category_name}</TableCell>
-                <TableCell>{e.payee_name ?? "—"}</TableCell><TableCell>{paidByLabel(e.paid_by)}</TableCell><TableCell>{e.description}</TableCell>
+                <TableCell>{e.payee_name ?? "—"}</TableCell><TableCell>{paidByLabel(e.paid_by)}{e.payer !== e.paid_by && <span className="block text-xs text-muted-foreground">paid by {paidByLabel(e.payer)}</span>}</TableCell><TableCell>{e.description}</TableCell>
                 <TableCell className="text-right tabular-nums">{inr(e.taxable)}</TableCell><TableCell className="text-right tabular-nums">{inr(e.tax)}</TableCell>
                 <TableCell className="text-right tabular-nums">{inr(e.total)}</TableCell>
                 <TableCell className="no-print whitespace-nowrap text-right">{e.id && <Button size="sm" variant="ghost" onClick={() => setProof({ title: `Proof · ${e.category_name ?? "Expense"} ${inr(e.total)}`, link: { expense_id: e.id ?? "", deal_id: dealId } })}><Paperclip className="h-4 w-4" />Proof</Button>}{!locked && e.id && <>
@@ -219,7 +219,7 @@ function DealBody() {
                   <TableHead className="text-right">Charge</TableHead><TableHead>Borne by</TableHead>
                   <TableHead className="text-right">Freight</TableHead><TableHead className="text-right">Paid</TableHead><TableHead className="text-right">Due</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
                 <TableBody>
-                  {tr.map((t) => { const due = n(t.freight_amount) - n(t.freight_paid); return (
+                  {tr.map((t) => { const due = (t.payer ?? "us") === "us" ? n(t.freight_amount) - n(t.freight_paid) : 0; return (
                     <TableRow key={t.id}>
                       <TableCell><div className="font-medium">{t.vehicle_no}</div><div className="text-xs text-muted-foreground">{t.lr_no ? `LR ${t.lr_no} · ` : ""}{fmtDate(t.loading_date)}</div></TableCell>
                       <TableCell>{t.transporter_name ?? "—"}</TableCell><TableCell><StatusBadge s={t.status} /></TableCell>
@@ -227,7 +227,7 @@ function DealBody() {
                       <TableCell className="text-right tabular-nums">{t.buyer_net_kg == null ? "—" : num(t.buyer_net_kg)}</TableCell>
                       <TableCell className="text-right tabular-nums">{t.shortage_kg == null ? "—" : `${num(t.shortage_kg)} kg (${num(t.shortage_pct)}%)`}</TableCell>
                       <TableCell className="text-right tabular-nums whitespace-nowrap">{t.freight_rate == null ? "—" : <><div>{inr(t.freight_rate)} / {t.freight_rate_unit === "mt" ? "MT" : "Qtl"}</div><div className="text-xs font-normal text-muted-foreground">{num(t.freight_qty_kg ?? t.buyer_net_kg)} kg</div></>}</TableCell>
-                      <TableCell>{paidByLabel(t.paid_by)}</TableCell>
+                      <TableCell>{paidByLabel(t.paid_by)}{t.payer !== t.paid_by && <span className="block text-xs text-muted-foreground">paid by {paidByLabel(t.payer)}</span>}</TableCell>
                       <TableCell className="text-right tabular-nums">{inr(t.freight_amount)}</TableCell><TableCell className="text-right tabular-nums">{inr(t.freight_paid)}</TableCell>
                       <TableCell className="text-right tabular-nums">{inr(due)}</TableCell>
                       <TableCell className="no-print whitespace-nowrap text-right">{!locked && t.id && <>
