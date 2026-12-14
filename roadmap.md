@@ -9,3 +9,4 @@
 - [x] Verify the Dashboard date-filter and transporter-dues fixes
 - [x] Save the accounting scenario test script (db/tests/scenario.sql)
 ^- [x] Truck window: let the user pick the freight charge unit (quintal or metric ton) per truck
+- [x] Edit purchase and sale rates directly on the deal's Supplier and Buyer tabs

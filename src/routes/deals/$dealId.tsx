@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Paperclip, Pencil, Plus, Printer, Trash2 } from "lucide-react";
@@ -18,6 +18,7 @@ import { LedgerTable } from "@/components/crm/ledger-table";
 import { Empty, Field, Money, Section, StatCard, StatusBadge } from "@/components/crm/ui-bits";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { q, n, type DealSummary } from "@/lib/db";
@@ -173,7 +174,7 @@ function DealBody() {
         </TabsList>
 
         <TabsContent value="supplier" forceMount className="deal-print-tab space-y-4">
-          <PartySide d={d} side="supplier" locked={locked} onPay={() => pay({ type: "supplier_payment", partyId: d.supplier_id ?? "", dealId, amount: Math.max(n(d.supplier_balance), 0) })} />
+          <PartySide d={d} side="supplier" locked={locked} onRateSaved={refresh} onPay={() => pay({ type: "supplier_payment", partyId: d.supplier_id ?? "", dealId, amount: Math.max(n(d.supplier_balance), 0) })} />
           <Section title="Loading weights (purchase)" actions={!locked && <Button size="sm" variant="outline" onClick={() => void nav({ to: ".", search: { tab: "transport" }, replace: true })}><Plus className="h-4 w-4" />Add truck</Button>}>
             {tr.length === 0 ? <Empty>Add a truck in the Transportation tab, then enter its loading weight here.</Empty> : (
               <div className="overflow-x-auto"><Table>
@@ -191,7 +192,7 @@ function DealBody() {
         </TabsContent>
 
         <TabsContent value="buyer" forceMount className="deal-print-tab space-y-4">
-          <PartySide d={d} side="buyer" locked={locked} onPay={() => pay({ type: "buyer_receipt", partyId: d.buyer_id ?? "", dealId, amount: Math.max(n(d.buyer_balance), 0) })} />
+          <PartySide d={d} side="buyer" locked={locked} onRateSaved={refresh} onPay={() => pay({ type: "buyer_receipt", partyId: d.buyer_id ?? "", dealId, amount: Math.max(n(d.buyer_balance), 0) })} />
           <Section title="Unloading weights (sale)" actions={!locked && <Button size="sm" variant="outline" onClick={() => void nav({ to: ".", search: { tab: "transport" }, replace: true })}><Plus className="h-4 w-4" />Add truck</Button>}>
             {tr.length === 0 ? <Empty>Add a truck in the Transportation tab, then enter its unloading weight here.</Empty> : (
               <div className="overflow-x-auto"><Table>
@@ -273,7 +274,7 @@ function DealBody() {
   );
 }
 
-function PartySide({ d, side, locked, onPay }: { d: DealSummary; side: "supplier" | "buyer"; locked: boolean; onPay: () => void }) {
+function PartySide({ d, side, locked, onRateSaved, onPay }: { d: DealSummary; side: "supplier" | "buyer"; locked: boolean; onRateSaved: () => void; onPay: () => void }) {
   const s = side === "supplier";
   const rate = s ? d.purchase_rate : d.selling_rate;
   const unit = (s ? d.purchase_rate_unit : d.selling_rate_unit) === "mt" ? "MT" : "Quintal";
@@ -284,7 +285,7 @@ function PartySide({ d, side, locked, onPay }: { d: DealSummary; side: "supplier
       actions={!locked && <Button size="sm" onClick={onPay}>{s ? "Pay supplier" : "Receive from buyer"}</Button>}>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Field label={s ? "Supplier" : "Buyer"}><Link to="/parties/$partyId" params={{ partyId: (s ? d.supplier_id : d.buyer_id) ?? "" }} className="text-primary">{s ? d.supplier_name : d.buyer_name}</Link></Field>
-        <Field label="Rate">{inr(rate)} / {unit}<div className="text-xs font-normal text-muted-foreground">{inr(s ? d.purchase_rate_qtl : d.selling_rate_qtl)}/Qtl · {inr(s ? d.purchase_rate_mt : d.selling_rate_mt)}/MT</div></Field>
+        <Field label="Rate (editable)"><RateEditor dealId={d.id ?? ""} side={side} value={n(rate)} unit={unit} locked={locked} onSaved={onRateSaved} /><div className="mt-1 text-xs font-normal text-muted-foreground">{inr(s ? d.purchase_rate_qtl : d.selling_rate_qtl)}/Qtl · {inr(s ? d.purchase_rate_mt : d.selling_rate_mt)}/MT</div></Field>
         <Field label={s ? "Weight (supplier net)" : "Weight (buyer net)"}>{qtl(s ? d.loaded_kg : d.delivered_kg)}<div className="text-xs font-normal text-muted-foreground">{kg(s ? d.loaded_kg : d.delivered_kg)}</div></Field>
         <Field label={s ? "Purchase amount" : "Sales amount"}>{inr(s ? d.purchase_amount : d.sales_amount)}</Field>
         <Field label="GST">{gstOn ? `${inr(s ? d.purchase_tax : d.sales_tax)} (${num(s ? d.p_gst_pct : d.s_gst_pct, 2)}%)` : "Not applicable"}</Field>
@@ -295,5 +296,35 @@ function PartySide({ d, side, locked, onPay }: { d: DealSummary; side: "supplier
         <Field label="Payment terms">{(s ? d.supplier_payment_terms : d.buyer_payment_terms) ?? "—"}</Field>
       </div>
     </Section>
+  );
+}
+
+function RateEditor({ dealId, side, value, unit, locked, onSaved }: {
+  dealId: string; side: "supplier" | "buyer"; value: number; unit: string; locked: boolean; onSaved: () => void;
+}) {
+  const [rate, setRate] = useState(String(value));
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setRate(String(value)), [value]);
+  const label = side === "supplier" ? "Purchase rate" : "Sale rate";
+
+  async function save() {
+    const parsed = Number(rate);
+    if (!Number.isFinite(parsed) || parsed <= 0) { toast.error("Enter a rate greater than zero"); return; }
+    setBusy(true);
+    const patch: Database["public"]["Tables"]["deals"]["Update"] = side === "supplier" ? { purchase_rate: parsed } : { selling_rate: parsed };
+    const { error } = await supabase.from("deals").update(patch).eq("id", dealId);
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`${label} updated; amounts and balances recalculated`);
+    onSaved();
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <Input aria-label={label} type="number" min={0.01} step="0.01" className="h-9 w-24" value={rate} disabled={locked || busy}
+        onChange={(e) => setRate(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void save(); }} />
+      <span className="text-sm text-muted-foreground">/ {unit}</span>
+      {!locked && <Button size="sm" variant="outline" className="px-2" disabled={busy} onClick={() => void save()}>Save</Button>}
+    </div>
   );
 }
