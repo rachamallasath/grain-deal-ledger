@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { q, n, type PaymentType, type PartyRole } from "@/lib/db";
+import { q, n, type DealSummary, type TruckSummary, type PaymentType, type PartyRole } from "@/lib/db";
 import { inr, today } from "@/lib/format";
 import { PartySelect } from "./party-select";
 
@@ -19,6 +19,17 @@ const TYPES: { v: PaymentType; label: string; role?: PartyRole }[] = [
   { v: "other_payment", label: "Other Payment" },
   { v: "other_receipt", label: "Other Receipt" },
 ];
+
+/** Deals (or trucks, for transporters) of this party that a payment can be linked to. Key is `dealId|truckId`. */
+export function openItemsFor(type: PaymentType | null, party: string | null, deals: DealSummary[], trucks: TruckSummary[]): { key: string; label: string; due: number }[] {
+  if (!party) return [];
+  const ds = deals.filter((d) => d.status !== "cancelled");
+  if (type === "supplier_payment") return ds.filter((d) => d.supplier_id === party).map((d) => ({ key: `${d.id}|`, label: d.deal_no ?? "", due: n(d.supplier_balance) }));
+  if (type === "buyer_receipt") return ds.filter((d) => d.buyer_id === party).map((d) => ({ key: `${d.id}|`, label: d.deal_no ?? "", due: n(d.buyer_balance) }));
+  if (type === "transporter_payment") return trucks.filter((x) => x.transporter_id === party && x.status !== "cancelled").map((x) => ({
+    key: `${x.deal_id}|${x.id}`, label: `${ds.find((d) => d.id === x.deal_id)?.deal_no ?? ""} · ${x.vehicle_no}`, due: Math.max(n(x.freight_amount) - n(x.freight_paid), 0) }));
+  return ds.filter((d) => d.supplier_id === party || d.buyer_id === party).map((d) => ({ key: `${d.id}|`, label: d.deal_no ?? "", due: 0 }));
+}
 
 export type PaymentPreset = { type?: PaymentType; partyId?: string; dealId?: string; truckId?: string; amount?: number };
 
@@ -53,16 +64,7 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
   }, [mode, accounts.data]);
 
   const t = TYPES.find((x) => x.v === type);
-  // open items for this party: deals (and trucks for transporters) with balance due
-  const openItems = useMemo(() => {
-    if (!party) return [];
-    const ds = (deals.data ?? []).filter((d) => d.status !== "cancelled");
-    if (type === "supplier_payment") return ds.filter((d) => d.supplier_id === party).map((d) => ({ key: `${d.id}|`, label: d.deal_no ?? "", due: n(d.supplier_balance) }));
-    if (type === "buyer_receipt") return ds.filter((d) => d.buyer_id === party).map((d) => ({ key: `${d.id}|`, label: d.deal_no ?? "", due: n(d.buyer_balance) }));
-    if (type === "transporter_payment") return (trucks.data ?? []).filter((x) => x.transporter_id === party && x.status !== "cancelled").map((x) => ({
-      key: `${x.deal_id}|${x.id}`, label: `${ds.find((d) => d.id === x.deal_id)?.deal_no ?? ""} · ${x.vehicle_no}`, due: Math.max(n(x.freight_amount) - n(x.freight_paid), 0) }));
-    return ds.filter((d) => d.supplier_id === party || d.buyer_id === party).map((d) => ({ key: `${d.id}|`, label: d.deal_no ?? "", due: 0 }));
-  }, [party, type, deals.data, trucks.data]);
+  const openItems = useMemo(() => openItemsFor(type, party, deals.data ?? [], trucks.data ?? []), [party, type, deals.data, trucks.data]);
   const allocTotal = Object.values(alloc).reduce((a, v) => a + (Number(v) || 0), 0);
   const amt = Number(amount) || 0;
 

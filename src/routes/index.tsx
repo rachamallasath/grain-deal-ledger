@@ -26,6 +26,7 @@ function Dashboard() {
   const parties = useQuery(q.parties());
   const payments = useQuery(q.payments());
   const cash = useQuery(q.accountBalances());
+  const trucks = useQuery(q.allTrucks());
 
   const d = useMemo(() => (deals.data ?? []).filter((x) => x.status !== "cancelled" && inRange(x.deal_date, range)), [deals.data, range.from, range.to]);
   const sum = (k: (x: (typeof d)[number]) => number) => d.reduce((a, x) => a + k(x), 0);
@@ -51,6 +52,15 @@ function Dashboard() {
   const supplierPending = (deals.data ?? []).filter((x) => n(x.supplier_balance) > 0 && x.status !== "cancelled");
   const buyerPending = (deals.data ?? []).filter((x) => n(x.buyer_balance) > 0 && x.status !== "cancelled");
   const transportPending = (deals.data ?? []).filter((x) => n(x.transport_balance) > 0 && x.status !== "cancelled");
+
+  const transportersByDeal = new Map<string, string[]>();
+  for (const t of trucks.data ?? []) {
+    if (!t.deal_id || t.status === "cancelled" || n(t.freight_amount) - n(t.freight_paid) <= 0.005) continue;
+    const names = transportersByDeal.get(t.deal_id) ?? [];
+    const name = t.transporter_name ?? "Transporter not set";
+    if (!names.includes(name)) names.push(name);
+    transportersByDeal.set(t.deal_id, names);
+  }
 
   if (deals.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   return (
@@ -93,10 +103,10 @@ function Dashboard() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <DealList title="Recent Deals" rows={d.slice(0, 6)} />
-        <DealList title="Deals In Transit / Awaiting Delivery" rows={(deals.data ?? []).filter((x) => ["loading", "in_transit", "partially_delivered", "confirmed"].includes(x.status ?? "")).slice(0, 8)} />
+        <DealList title="Deals In Transit / Awaiting Delivery" rows={d.filter((x) => ["loading", "in_transit", "partially_delivered", "confirmed"].includes(x.status ?? "")).slice(0, 8)} />
         <PendingList title="Supplier Payments Pending" rows={supplierPending.map((x) => ({ id: x.id ?? "", no: x.deal_no, party: x.supplier_name, amt: n(x.supplier_balance) }))} tone="bad" />
         <PendingList title="Buyer Payments Pending" rows={buyerPending.map((x) => ({ id: x.id ?? "", no: x.deal_no, party: x.buyer_name, amt: n(x.buyer_balance) }))} tone="good" />
-        <PendingList title="Transporter Payments Pending" rows={transportPending.map((x) => ({ id: x.id ?? "", no: x.deal_no, party: "Freight", amt: n(x.transport_balance) }))} tone="bad" />
+        <PendingList title="Transporter Payments Pending" rows={transportPending.map((x) => ({ id: x.id ?? "", no: x.deal_no, party: (transportersByDeal.get(x.id ?? "") ?? []).join(", ") || "Transporter not set", amt: n(x.transport_balance) }))} tone="bad" />
         <Section title="Recent Payments" actions={<Link to="/payments" className="text-xs text-primary">View all</Link>}>
           {(payments.data ?? []).length === 0 ? <Empty>No payments recorded yet.</Empty> : (
             <Table><TableBody>{(payments.data ?? []).slice(0, 6).map((p) => {

@@ -57,6 +57,93 @@ export type Database = {
         }
         Relationships: []
       }
+      adjustments: {
+        Row: {
+          adj_date: string
+          adj_no: string | null
+          amount: number
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          client_ref: string | null
+          created_at: string
+          created_by: string | null
+          deal_id: string | null
+          description: string
+          id: string
+          is_sample: boolean
+          party_id: string
+          status: string
+          treatment: string
+        }
+        ComputedFields: never
+        Insert: {
+          adj_date?: string
+          adj_no?: string | null
+          amount: number
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          client_ref?: string | null
+          created_at?: string
+          created_by?: string | null
+          deal_id?: string | null
+          description: string
+          id?: string
+          is_sample?: boolean
+          party_id: string
+          status?: string
+          treatment: string
+        }
+        Update: {
+          adj_date?: string
+          adj_no?: string | null
+          amount?: number
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          client_ref?: string | null
+          created_at?: string
+          created_by?: string | null
+          deal_id?: string | null
+          description?: string
+          id?: string
+          is_sample?: boolean
+          party_id?: string
+          status?: string
+          treatment?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "adjustments_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adjustments_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adjustments_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adjustments_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -693,6 +780,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "journal_entries_reversed_by_id_fkey"
+            columns: ["reversed_by_id"]
+            isOneToOne: false
+            referencedRelation: "tally_voucher_queue"
+            referencedColumns: ["crm_txn_id"]
+          },
+          {
             foreignKeyName: "journal_entries_reverses_id_fkey"
             columns: ["reverses_id"]
             isOneToOne: false
@@ -705,6 +799,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "journal_entries"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "journal_entries_reverses_id_fkey"
+            columns: ["reverses_id"]
+            isOneToOne: false
+            referencedRelation: "tally_voucher_queue"
+            referencedColumns: ["crm_txn_id"]
           },
         ]
       }
@@ -765,6 +866,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "journal_entries"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "journal_lines_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "tally_voucher_queue"
+            referencedColumns: ["crm_txn_id"]
           },
           {
             foreignKeyName: "journal_lines_party_id_fkey"
@@ -1060,6 +1168,166 @@ export type Database = {
           },
         ]
       }
+      tally_ledger_map: {
+        Row: {
+          account_id: string | null
+          id: string
+          party_id: string | null
+          tally_group: string | null
+          tally_ledger_name: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          id?: string
+          party_id?: string | null
+          tally_group?: string | null
+          tally_ledger_name: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          id?: string
+          party_id?: string | null
+          tally_group?: string | null
+          tally_ledger_name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tally_ledger_map_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: true
+            referencedRelation: "account_balances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tally_ledger_map_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: true
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tally_ledger_map_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: true
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tally_ledger_map_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: true
+            referencedRelation: "party_balances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tally_sync_runs: {
+        Row: {
+          finished_at: string | null
+          id: string
+          message: string | null
+          started_at: string
+          started_by: string | null
+          status: string
+          vouchers_failed: number
+          vouchers_sent: number
+        }
+        ComputedFields: never
+        Insert: {
+          finished_at?: string | null
+          id?: string
+          message?: string | null
+          started_at?: string
+          started_by?: string | null
+          status?: string
+          vouchers_failed?: number
+          vouchers_sent?: number
+        }
+        Update: {
+          finished_at?: string | null
+          id?: string
+          message?: string | null
+          started_at?: string
+          started_by?: string | null
+          status?: string
+          vouchers_failed?: number
+          vouchers_sent?: number
+        }
+        Relationships: []
+      }
+      tally_vouchers: {
+        Row: {
+          entry_id: string
+          last_attempt_at: string | null
+          last_error: string | null
+          run_id: string | null
+          sync_status: string
+          synced_at: string | null
+          tally_master_id: string | null
+          tally_voucher_no: string | null
+          voucher_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          entry_id: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          run_id?: string | null
+          sync_status?: string
+          synced_at?: string | null
+          tally_master_id?: string | null
+          tally_voucher_no?: string | null
+          voucher_type: string
+        }
+        Update: {
+          entry_id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          run_id?: string | null
+          sync_status?: string
+          synced_at?: string | null
+          tally_master_id?: string | null
+          tally_voucher_no?: string | null
+          voucher_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tally_vouchers_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: true
+            referencedRelation: "account_transactions"
+            referencedColumns: ["entry_id"]
+          },
+          {
+            foreignKeyName: "tally_vouchers_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: true
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tally_vouchers_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: true
+            referencedRelation: "tally_voucher_queue"
+            referencedColumns: ["crm_txn_id"]
+          },
+          {
+            foreignKeyName: "tally_vouchers_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "tally_sync_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_profiles: {
         Row: {
           created_at: string
@@ -1184,6 +1452,62 @@ export type Database = {
           },
         ]
       }
+      adjustment_summary: {
+        Row: {
+          adj_date: string | null
+          adj_no: string | null
+          amount: number | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          cancelled_by_name: string | null
+          client_ref: string | null
+          created_at: string | null
+          created_by: string | null
+          created_by_name: string | null
+          deal_id: string | null
+          deal_no: string | null
+          description: string | null
+          entry_no: string | null
+          id: string | null
+          is_sample: boolean | null
+          party_id: string | null
+          party_name: string | null
+          status: string | null
+          treatment: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "adjustments_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adjustments_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adjustments_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adjustments_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deal_ledger: {
         Row: {
           created_at: string | null
@@ -1206,6 +1530,7 @@ export type Database = {
       }
       deal_summary: {
         Row: {
+          adjustment_net: number | null
           buyer_balance: number | null
           buyer_id: string | null
           buyer_name: string | null
@@ -1547,6 +1872,67 @@ export type Database = {
           },
         ]
       }
+      tally_voucher_queue: {
+        Row: {
+          amount: number | null
+          created_at: string | null
+          crm_txn_id: string | null
+          deal_id: string | null
+          deal_no: string | null
+          description: string | null
+          entry_date: string | null
+          entry_no: string | null
+          is_reversal: boolean | null
+          last_attempt_at: string | null
+          last_error: string | null
+          reverses_id: string | null
+          source_id: string | null
+          source_type: string | null
+          sync_status: string | null
+          synced_at: string | null
+          tally_master_id: string | null
+          tally_voucher_no: string | null
+          voucher_type: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "journal_entries_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "journal_entries_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "journal_entries_reverses_id_fkey"
+            columns: ["reverses_id"]
+            isOneToOne: false
+            referencedRelation: "account_transactions"
+            referencedColumns: ["entry_id"]
+          },
+          {
+            foreignKeyName: "journal_entries_reverses_id_fkey"
+            columns: ["reverses_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "journal_entries_reverses_id_fkey"
+            columns: ["reverses_id"]
+            isOneToOne: false
+            referencedRelation: "tally_voucher_queue"
+            referencedColumns: ["crm_txn_id"]
+          },
+        ]
+      }
       truck_summary: {
         Row: {
           buyer_net_kg: number | null
@@ -1610,15 +1996,21 @@ export type Database = {
         Returns: undefined
       }
       can_post: { Args: Record<PropertyKey, never>; Returns: boolean }
+      cancel_adjustment: {
+        Args: { _adjustment_id: string; _reason: string }
+        Returns: undefined
+      }
       cancel_payment: {
         Args: { _payment_id: string; _reason: string }
         Returns: undefined
       }
+      create_adjustment: { Args: { _adj: Json }; Returns: string }
       create_payment: {
         Args: { _allocations?: Json; _payment: Json }
         Returns: string
       }
       fy_label: { Args: { d: string }; Returns: string }
+      generate_sample_data: { Args: Record<PropertyKey, never>; Returns: Json }
       gst_split: {
         Args: {
           _amount: number

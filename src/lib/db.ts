@@ -7,6 +7,7 @@ export type DealSummary = Pub["Views"]["deal_summary"]["Row"];
 export type TruckSummary = Pub["Views"]["truck_summary"]["Row"];
 export type PartyBalance = Pub["Views"]["party_balances"]["Row"];
 export type PaymentSummary = Pub["Views"]["payment_summary"]["Row"];
+export type AdjustmentSummary = Pub["Views"]["adjustment_summary"]["Row"];
 export type Party = Pub["Tables"]["parties"]["Row"];
 export type Account = Pub["Tables"]["accounts"]["Row"];
 export type PartyRole = Pub["Enums"]["party_role"];
@@ -66,6 +67,18 @@ export const q = {
       if (filter.payment_id) qb = qb.eq("payment_id", filter.payment_id);
       return must(await qb);
     } }),
+  adjustments: (filter: { deal_id?: string; party_id?: string }) => queryOptions({
+    queryKey: ["adjustments", filter], queryFn: async () => {
+      let qb = supabase.from("adjustment_summary").select("*").order("adj_date", { ascending: false }).order("created_at", { ascending: false });
+      if (filter.deal_id) qb = qb.eq("deal_id", filter.deal_id);
+      if (filter.party_id) qb = qb.eq("party_id", filter.party_id);
+      return must(await qb);
+    } }),
+  tallyMap: () => queryOptions({ queryKey: ["tally-map"], queryFn: async () => must(await supabase.from("tally_ledger_map").select("*")) }),
+  tallyQueue: () => queryOptions({ queryKey: ["tally-queue"], queryFn: async () =>
+    must(await supabase.from("tally_voucher_queue").select("*").order("entry_date", { ascending: false }).order("created_at", { ascending: false })) }),
+  tallyRuns: () => queryOptions({ queryKey: ["tally-runs"], queryFn: async () =>
+    must(await supabase.from("tally_sync_runs").select("*").order("started_at", { ascending: false }).limit(50)) }),
   users: () => queryOptions({ queryKey: ["users"], queryFn: async () => {
     const profiles = must(await supabase.from("user_profiles").select("*").order("created_at"));
     const roles = must(await supabase.from("user_roles").select("*"));

@@ -37,3 +37,8 @@ export function dealProfit(i: {
 }) {
   return round2(i.sales - i.purchase - i.loading - i.unloading - i.transport - i.other);
 }
+
+/** Other adjustment: debiting the party adds to deal profit (they owe more / we owe less); crediting the party reduces it. */
+export function adjustmentProfitEffect(treatment: "debit" | "credit", amount: number): number {
+  return treatment === "debit" ? amount : -amount;
+}
