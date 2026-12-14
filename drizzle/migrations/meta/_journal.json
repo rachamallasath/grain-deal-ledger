@@ -29,6 +29,20 @@
       "when": 1797254447647,
       "tag": "0003_truck_summary_freight_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797254925331,
+      "tag": "0004_freight_unloaded_quantity",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797255070722,
+      "tag": "0005_expense_responsibility",
+      "breakpoints": true
     }
   ]
 }

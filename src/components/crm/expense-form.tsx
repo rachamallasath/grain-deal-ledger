@@ -23,7 +23,7 @@ export function ExpenseDialog({ open, onOpenChange, dealId, side, expense, onSav
   const cats = useQuery(q.categories());
   const [f, setF] = useState<Exp>({ deal_id: dealId, category_id: "", amount: 0 });
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) setF(expense ? { ...expense } : { deal_id: dealId, side, category_id: "", amount: 0, expense_date: today() }); }, [open, expense, dealId, side]);
+  useEffect(() => { if (open) setF(expense ? { ...expense } : { deal_id: dealId, side, category_id: "", amount: 0, expense_date: today(), paid_by: "us" }); }, [open, expense, dealId, side]);
   const set = <K extends keyof Exp>(k: K, v: Exp[K]) => setF((p) => ({ ...p, [k]: v }));
   const g = gstSplit(Number(f.amount) || 0, !!f.gst_applicable, Number(f.gst_pct) || 0, !!f.tax_inclusive);
 
@@ -52,10 +52,16 @@ export function ExpenseDialog({ open, onOpenChange, dealId, side, expense, onSav
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="supplier">Loading side</SelectItem><SelectItem value="buyer">Unloading side</SelectItem><SelectItem value="transport">Transport</SelectItem><SelectItem value="other">Other direct</SelectItem></SelectContent>
             </Select></div>
+          <div className="space-y-1"><Label>Paid by</Label>
+            <Select value={f.paid_by ?? "us"} onValueChange={(v) => set("paid_by", v)}>
+              <SelectTrigger aria-label="Expense paid by"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="supplier">Seller</SelectItem><SelectItem value="buyer">Buyer</SelectItem><SelectItem value="us">Us</SelectItem></SelectContent>
+            </Select></div>
           <div className="space-y-1"><Label htmlFor="exp-amount">Amount (₹) *</Label><Input id="exp-amount" type="number" min={0} step="0.01" value={f.amount} onChange={(e) => set("amount", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Date</Label><Input type="date" value={f.expense_date ?? ""} onChange={(e) => set("expense_date", e.target.value)} /></div>
           <div className="space-y-1 sm:col-span-2"><Label>Description</Label><Input value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} /></div>
           <div className="space-y-1 sm:col-span-2"><Label>Paid to (optional)</Label><PartySelect value={f.payee_party_id ?? null} onChange={(v) => set("payee_party_id", v)} placeholder="Labour contractor, broker…" /></div>
+          <p className="text-xs text-muted-foreground sm:col-span-2">{f.paid_by === "supplier" ? "We owe the payee, but this amount is deducted from the supplier payment." : f.paid_by === "buyer" ? "We owe the payee, and this amount is added to the buyer’s bill." : "This amount is our expense and reduces deal profit."}</p>
           <label className="flex items-center gap-2 text-sm sm:col-span-2"><Switch checked={!!f.gst_applicable} onCheckedChange={(v) => set("gst_applicable", v)} />GST applicable</label>
           {f.gst_applicable && (<>
             <div className="space-y-1"><Label>GST %</Label><Input type="number" min={0} max={100} value={f.gst_pct ?? 0} onChange={(e) => set("gst_pct", Number(e.target.value))} /></div>

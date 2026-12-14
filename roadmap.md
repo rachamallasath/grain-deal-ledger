@@ -10,3 +10,5 @@
 - [x] Save the accounting scenario test script (db/tests/scenario.sql)
 ^- [x] Truck window: let the user pick the freight charge unit (quintal or metric ton) per truck
 - [x] Edit purchase and sale rates directly on the deal's Supplier and Buyer tabs
+- [x] Base editable freight quantity on unloaded weight and show the agreed freight price in truck details
+- [x] Add Seller/Buyer/Us responsibility to freight and transport expenses with the confirmed balance treatment

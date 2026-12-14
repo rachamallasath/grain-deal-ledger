@@ -27,14 +27,15 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
   const [f, setF] = useState<Truck>({ deal_id: dealId, vehicle_no: "" });
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (open) setF(truck ? { ...truck } : { deal_id: dealId, vehicle_no: "", status: "pending_loading", supplier_net_kg: 0, freight_rate: 0, freight_rate_unit: rateUnit });
+    if (open) setF(truck ? { ...truck } : { deal_id: dealId, vehicle_no: "", status: "pending_loading", supplier_net_kg: 0, freight_rate: 0, freight_rate_unit: rateUnit, paid_by: "us" });
   }, [open, truck, dealId, rateUnit]);
   const set = <K extends keyof Truck>(k: K, v: Truck[K]) => setF((p) => ({ ...p, [k]: v }));
 
   const unit = (f.freight_rate_unit ?? rateUnit) as RateUnit;
   const perMetricTon = unit === "mt";
   const unitLabel = perMetricTon ? "metric ton" : "quintal";
-  const freight = Math.round((Number(f.freight_rate) || 0) * (Number(f.supplier_net_kg) || 0) / (perMetricTon ? 1000 : 100) * 100) / 100;
+  const freightQty = f.freight_qty_kg ?? f.buyer_net_kg ?? 0;
+  const freight = Math.round((Number(f.freight_rate) || 0) * Number(freightQty) / (perMetricTon ? 1000 : 100) * 100) / 100;
 
   async function save() {
     if (!f.vehicle_no.trim()) { toast.error("Vehicle number is required"); return; }
@@ -64,15 +65,25 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
               <SelectContent>{STATUSES.map((s) => <SelectItem key={s} value={s}>{s.replace(/_/g, " ")}</SelectItem>)}</SelectContent>
             </Select></div>
           <div className="space-y-1"><Label>Loading date</Label><Input type="date" value={f.loading_date ?? ""} onChange={(e) => set("loading_date", e.target.value || null)} /></div>
+          <div className="space-y-1"><Label>Paid by</Label>
+            <Select value={f.paid_by ?? "us"} onValueChange={(v) => set("paid_by", v)}>
+              <SelectTrigger aria-label="Freight paid by"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="supplier">Seller</SelectItem><SelectItem value="buyer">Buyer</SelectItem><SelectItem value="us">Us</SelectItem></SelectContent>
+            </Select></div>
           <div className="space-y-1"><Label>Charge unit</Label>
             <Select value={unit} onValueChange={(v) => set("freight_rate_unit", v as RateUnit)}>
               <SelectTrigger aria-label="Freight charge unit"><SelectValue /></SelectTrigger>
               <SelectContent>{UNITS.map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}</SelectContent>
             </Select></div>
-          <div className="space-y-1 sm:col-span-2"><Label htmlFor="freight">Charge per {unitLabel} (₹)</Label>
+          <div className="space-y-1"><Label htmlFor="freight">Agreed freight price per {unitLabel} (₹)</Label>
             <Input id="freight" type="number" min={0} step="0.01" value={f.freight_rate ?? 0} onChange={(e) => set("freight_rate", Number(e.target.value))} />
-            {freight > 0 && <p className="text-xs text-muted-foreground">Freight for this truck: {inr(freight)}</p>}
           </div>
+          <div className="space-y-1"><Label htmlFor="freight-qty">Freight quantity (kg)</Label>
+            <Input id="freight-qty" type="number" min={0} step="0.001" value={f.freight_qty_kg ?? f.buyer_net_kg ?? ""} placeholder="Unloaded weight"
+              onChange={(e) => set("freight_qty_kg", e.target.value === "" ? null : Number(e.target.value))} />
+          </div>
+          <p className="text-xs text-muted-foreground sm:col-span-2">Quantity defaults to the unloaded weight and can be changed. Freight for this truck: {inr(freight)}.</p>
+          <p className="text-xs text-muted-foreground sm:col-span-2">{f.paid_by === "supplier" ? "Deducted from the supplier payment; not charged to our profit." : f.paid_by === "buyer" ? "Added to the buyer’s bill; not charged to our profit." : "Included in our transport expense and profit calculation."}</p>
           <div className="space-y-1 sm:col-span-2"><Label>Remarks</Label><Textarea rows={2} value={f.remarks ?? ""} onChange={(e) => set("remarks", e.target.value)} /></div>
           <p className="text-xs text-muted-foreground sm:col-span-2">Freight advances and payments are recorded with “Pay freight” so each rupee is counted once.</p>
         </div>

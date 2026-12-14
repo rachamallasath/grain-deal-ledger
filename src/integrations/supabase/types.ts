@@ -217,6 +217,7 @@ export type Database = {
           id: string
           invoice_date: string | null
           invoice_no: string | null
+          paid_by: string
           payee_party_id: string | null
           side: Database["public"]["Enums"]["expense_side"]
           tax_inclusive: boolean
@@ -236,6 +237,7 @@ export type Database = {
           id?: string
           invoice_date?: string | null
           invoice_no?: string | null
+          paid_by?: string
           payee_party_id?: string | null
           side?: Database["public"]["Enums"]["expense_side"]
           tax_inclusive?: boolean
@@ -254,6 +256,7 @@ export type Database = {
           id?: string
           invoice_date?: string | null
           invoice_no?: string | null
+          paid_by?: string
           payee_party_id?: string | null
           side?: Database["public"]["Enums"]["expense_side"]
           tax_inclusive?: boolean
@@ -306,11 +309,13 @@ export type Database = {
           driver_mobile: string | null
           driver_name: string | null
           freight_amount: number
+          freight_qty_kg: number | null
           freight_rate: number | null
           freight_rate_unit: Database["public"]["Enums"]["rate_unit"]
           id: string
           loading_date: string | null
           lr_no: string | null
+          paid_by: string
           remarks: string | null
           status: Database["public"]["Enums"]["truck_status"]
           supplier_net_kg: number
@@ -327,11 +332,13 @@ export type Database = {
           driver_mobile?: string | null
           driver_name?: string | null
           freight_amount?: number
+          freight_qty_kg?: number | null
           freight_rate?: number | null
           freight_rate_unit?: Database["public"]["Enums"]["rate_unit"]
           id?: string
           loading_date?: string | null
           lr_no?: string | null
+          paid_by?: string
           remarks?: string | null
           status?: Database["public"]["Enums"]["truck_status"]
           supplier_net_kg?: number
@@ -347,11 +354,13 @@ export type Database = {
           driver_mobile?: string | null
           driver_name?: string | null
           freight_amount?: number
+          freight_qty_kg?: number | null
           freight_rate?: number | null
           freight_rate_unit?: Database["public"]["Enums"]["rate_unit"]
           id?: string
           loading_date?: string | null
           lr_no?: string | null
+          paid_by?: string
           remarks?: string | null
           status?: Database["public"]["Enums"]["truck_status"]
           supplier_net_kg?: number
@@ -1542,6 +1551,7 @@ export type Database = {
           buyer_name: string | null
           buyer_payment_terms: string | null
           buyer_received: number | null
+          buyer_recovery: number | null
           commodity_id: string | null
           commodity_name: string | null
           created_at: string | null
@@ -1612,6 +1622,7 @@ export type Database = {
           supplier_name: string | null
           supplier_paid: number | null
           supplier_payment_terms: string | null
+          supplier_recovery: number | null
           transport_balance: number | null
           transport_exp: number | null
           transport_exp_other: number | null
@@ -1677,6 +1688,7 @@ export type Database = {
           id: string | null
           invoice_date: string | null
           invoice_no: string | null
+          paid_by: string | null
           payee_name: string | null
           payee_party_id: string | null
           side: Database["public"]["Enums"]["expense_side"] | null
@@ -1949,11 +1961,13 @@ export type Database = {
           driver_name: string | null
           freight_amount: number | null
           freight_paid: number | null
+          freight_qty_kg: number | null
           freight_rate: number | null
           freight_rate_unit: Database["public"]["Enums"]["rate_unit"] | null
           id: string | null
           loading_date: string | null
           lr_no: string | null
+          paid_by: string | null
           remarks: string | null
           shortage_kg: number | null
           shortage_pct: number | null

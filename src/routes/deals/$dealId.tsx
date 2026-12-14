@@ -29,6 +29,7 @@ type Side = Database["public"]["Enums"]["expense_side"];
 type TruckRow = Database["public"]["Tables"]["deal_trucks"]["Row"];
 type ExpenseRow = Database["public"]["Tables"]["deal_expenses"]["Row"];
 const TABS = ["supplier", "buyer", "transport", "ledger"];
+const paidByLabel = (value: string | null | undefined) => value === "supplier" ? "Seller" : value === "buyer" ? "Buyer" : "Us";
 
 export const Route = createFileRoute("/deals/$dealId")({
   validateSearch: z.object({ tab: z.string().optional() }),
@@ -109,12 +110,12 @@ function DealBody() {
       <Section title={title} actions={!locked && <Button size="sm" variant="outline" onClick={() => addExpense(side)}><Plus className="h-4 w-4" />Add expense</Button>}>
         {rows.length === 0 ? <Empty>No expenses recorded here.</Empty> : (
           <div className="overflow-x-auto"><Table>
-            <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Category</TableHead><TableHead>Paid to</TableHead><TableHead>Note</TableHead>
+            <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Category</TableHead><TableHead>Paid to</TableHead><TableHead>Paid by</TableHead><TableHead>Note</TableHead>
               <TableHead className="text-right">Amount</TableHead><TableHead className="text-right">GST</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
             <TableBody>{rows.map((e) => (
               <TableRow key={e.id}>
                 <TableCell className="whitespace-nowrap">{fmtDate(e.expense_date)}</TableCell><TableCell>{e.category_name}</TableCell>
-                <TableCell>{e.payee_name ?? "—"}</TableCell><TableCell>{e.description}</TableCell>
+                <TableCell>{e.payee_name ?? "—"}</TableCell><TableCell>{paidByLabel(e.paid_by)}</TableCell><TableCell>{e.description}</TableCell>
                 <TableCell className="text-right tabular-nums">{inr(e.taxable)}</TableCell><TableCell className="text-right tabular-nums">{inr(e.tax)}</TableCell>
                 <TableCell className="text-right tabular-nums">{inr(e.total)}</TableCell>
                 <TableCell className="no-print whitespace-nowrap text-right">{e.id && <Button size="sm" variant="ghost" onClick={() => setProof({ title: `Proof · ${e.category_name ?? "Expense"} ${inr(e.total)}`, link: { expense_id: e.id ?? "", deal_id: dealId } })}><Paperclip className="h-4 w-4" />Proof</Button>}{!locked && e.id && <>
@@ -215,7 +216,7 @@ function DealBody() {
               <div className="overflow-x-auto"><Table>
                 <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Transporter</TableHead><TableHead>Status</TableHead>
                   <TableHead className="text-right">Loaded (kg)</TableHead><TableHead className="text-right">Delivered (kg)</TableHead><TableHead className="text-right">Shortage</TableHead>
-                  <TableHead className="text-right">Charge</TableHead>
+                  <TableHead className="text-right">Charge</TableHead><TableHead>Paid by</TableHead>
                   <TableHead className="text-right">Freight</TableHead><TableHead className="text-right">Paid</TableHead><TableHead className="text-right">Due</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
                 <TableBody>
                   {tr.map((t) => { const due = n(t.freight_amount) - n(t.freight_paid); return (
@@ -225,7 +226,8 @@ function DealBody() {
                       <TableCell className="text-right tabular-nums">{num(t.supplier_net_kg)}</TableCell>
                       <TableCell className="text-right tabular-nums">{t.buyer_net_kg == null ? "—" : num(t.buyer_net_kg)}</TableCell>
                       <TableCell className="text-right tabular-nums">{t.shortage_kg == null ? "—" : `${num(t.shortage_kg)} kg (${num(t.shortage_pct)}%)`}</TableCell>
-                      <TableCell className="text-right tabular-nums whitespace-nowrap">{t.freight_rate == null ? "—" : `${inr(t.freight_rate)} / ${t.freight_rate_unit === "mt" ? "MT" : "Qtl"}`}</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">{t.freight_rate == null ? "—" : <><div>{inr(t.freight_rate)} / {t.freight_rate_unit === "mt" ? "MT" : "Qtl"}</div><div className="text-xs font-normal text-muted-foreground">{num(t.freight_qty_kg ?? t.buyer_net_kg)} kg</div></>}</TableCell>
+                      <TableCell>{paidByLabel(t.paid_by)}</TableCell>
                       <TableCell className="text-right tabular-nums">{inr(t.freight_amount)}</TableCell><TableCell className="text-right tabular-nums">{inr(t.freight_paid)}</TableCell>
                       <TableCell className="text-right tabular-nums">{inr(due)}</TableCell>
                       <TableCell className="no-print whitespace-nowrap text-right">{!locked && t.id && <>
@@ -237,7 +239,7 @@ function DealBody() {
                   ); })}
                   <TableRow className="font-semibold"><TableCell colSpan={3}>Total</TableCell>
                     <TableCell className="text-right tabular-nums">{num(d.loaded_kg)}</TableCell><TableCell className="text-right tabular-nums">{num(d.delivered_kg)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{num(d.shortage_kg)} kg</TableCell><TableCell /><TableCell className="text-right tabular-nums">{inr(d.freight_total)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{num(d.shortage_kg)} kg</TableCell><TableCell /><TableCell /><TableCell className="text-right tabular-nums">{inr(d.freight_total)}</TableCell>
                     <TableCell className="text-right tabular-nums">{inr(d.transport_paid)}</TableCell><TableCell className="text-right tabular-nums">{inr(d.transport_balance)}</TableCell><TableCell className="no-print" /></TableRow>
                 </TableBody>
               </Table></div>
@@ -291,6 +293,7 @@ function PartySide({ d, side, locked, onRateSaved, onPay }: { d: DealSummary; si
         <Field label="GST">{gstOn ? `${inr(s ? d.purchase_tax : d.sales_tax)} (${num(s ? d.p_gst_pct : d.s_gst_pct, 2)}%)` : "Not applicable"}</Field>
         <Field label={s ? "Total payable" : "Total receivable"}>{inr(s ? d.purchase_total : d.sales_total)}</Field>
         <Field label={s ? "Paid so far" : "Received so far"}>{inr(s ? d.supplier_paid : d.buyer_received)}</Field>
+        <Field label={s ? "Charges deducted" : "Charges added to bill"}>{inr(s ? d.supplier_recovery : d.buyer_recovery)}</Field>
         <Field label="Balance due"><span className={balance > 0.005 ? (s ? "text-loss" : "text-success") : undefined}>{inr(balance)}</span></Field>
         <Field label="Invoice">{(s ? d.p_invoice_no : d.s_invoice_no) ?? "—"}{(s ? d.p_invoice_date : d.s_invoice_date) ? ` · ${fmtDate(s ? d.p_invoice_date : d.s_invoice_date)}` : ""}</Field>
         <Field label="Payment terms">{(s ? d.supplier_payment_terms : d.buyer_payment_terms) ?? "—"}</Field>
