@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { q, type DealSummary } from "@/lib/db";
+import { q } from "@/lib/db";
+import { settlementItems, type SettlementItem } from "@/lib/settlement-allocations";
 import { fmtDate, inr, today } from "@/lib/format";
 import { PartySelect } from "./party-select";
 import { Empty, Section, StatusBadge } from "./ui-bits";
@@ -22,6 +23,7 @@ export type SettlementPreset = { fromPartyId?: string; toPartyId?: string; fromD
 export function SettlementDialog({ open, onOpenChange, preset }: { open: boolean; onOpenChange: (o: boolean) => void; preset?: SettlementPreset }) {
   const qc = useQueryClient();
   const deals = useQuery(q.deals());
+  const trucks = useQuery(q.allTrucks());
   const parties = useQuery(q.parties());
   const [from, setFrom] = useState<string | null>(null);
   const [to, setTo] = useState<string | null>(null);
@@ -37,25 +39,28 @@ export function SettlementDialog({ open, onOpenChange, preset }: { open: boolean
   useEffect(() => {
     if (!open) return;
     setFrom(preset?.fromPartyId ?? null); setTo(preset?.toPartyId ?? null);
-    setFromDeal(preset?.fromDealId ?? "none"); setToDeal(preset?.toDealId ?? "none");
+    setFromDeal(preset?.fromDealId ? `${preset.fromDealId}|` : "none"); setToDeal(preset?.toDealId ? `${preset.toDealId}|` : "none");
     setAmount(""); setDate(today()); setReference(""); setDescription(""); setClientRef(crypto.randomUUID());
   }, [open, preset]);
 
-  const live = (deals.data ?? []).filter((d) => d.status !== "cancelled");
-  const dealsOf = (party: string | null): DealSummary[] => (party ? live.filter((d) => d.supplier_id === party || d.buyer_id === party) : []);
+  const itemsOf = (party: string | null, paying: boolean) => settlementItems(party, paying, deals.data ?? [], trucks.data ?? []);
   const name = (id: string | null) => (parties.data ?? []).find((p) => p.id === id)?.name ?? "";
   const amt = Number(amount) || 0;
-  const pickFrom = (id: string | null) => { setFrom(id); if (!dealsOf(id).some((d) => d.id === fromDeal)) setFromDeal("none"); };
-  const pickTo = (id: string | null) => { setTo(id); if (!dealsOf(id).some((d) => d.id === toDeal)) setToDeal("none"); };
+  const pickFrom = (id: string | null) => { setFrom(id); setFromDeal("none"); };
+  const pickTo = (id: string | null) => { setTo(id); setToDeal("none"); };
 
   async function save() {
     if (!from) { toast.error("Choose who paid"); return; }
     if (!to) { toast.error("Choose who received the money"); return; }
     if (from === to) { toast.error("Payer and receiver must be different parties"); return; }
     if (!(amt > 0)) { toast.error("Enter an amount greater than zero"); return; }
+    if (deals.isPending || trucks.isPending || deals.isError || trucks.isError) { toast.error("Deals and trucks must load before saving"); return; }
+    if ((fromDeal !== "none" && !itemsOf(from, true).some((i) => i.key === fromDeal)) || (toDeal !== "none" && !itemsOf(to, false).some((i) => i.key === toDeal))) { toast.error("Choose a current deal or truck"); return; }
+    const [fd, ft] = fromDeal === "none" ? [] : fromDeal.split("|");
+    const [td, tt] = toDeal === "none" ? [] : toDeal.split("|");
     setBusy(true);
     const { error } = await supabase.rpc("create_settlement", { _s: {
-      from_party_id: from, to_party_id: to, from_deal_id: fromDeal === "none" ? null : fromDeal, to_deal_id: toDeal === "none" ? null : toDeal,
+      from_party_id: from, to_party_id: to, from_deal_id: fd || null, to_deal_id: td || null, from_truck_id: ft || null, to_truck_id: tt || null,
       amount: amt, settlement_date: date, reference: reference.trim(), description: description.trim(), client_ref: clientRef } });
     setBusy(false);
     if (error) { toast.error(error.message); return; }
@@ -64,12 +69,12 @@ export function SettlementDialog({ open, onOpenChange, preset }: { open: boolean
     onOpenChange(false);
   }
 
-  const dealSelect = (label: string, value: string, set: (v: string) => void, party: string | null) => (
+  const dealSelect = (label: string, value: string, set: (v: string) => void, items: SettlementItem[]) => (
     <div className="space-y-1"><Label>{label}</Label>
       <Select value={value} onValueChange={set}>
         <SelectTrigger aria-label={label}><SelectValue /></SelectTrigger>
         <SelectContent><SelectItem value="none">Not linked to a deal</SelectItem>
-          {dealsOf(party).map((d) => <SelectItem key={d.id ?? ""} value={d.id ?? ""}>{d.deal_no} · {d.supplier_name} → {d.buyer_name}</SelectItem>)}</SelectContent>
+          {items.map((i) => <SelectItem key={i.key} value={i.key}>{i.label} · due {inr(i.due)}</SelectItem>)}</SelectContent>
       </Select></div>
   );
 
@@ -80,8 +85,8 @@ export function SettlementDialog({ open, onOpenChange, preset }: { open: boolean
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1"><Label>Paid by</Label><PartySelect value={from} onChange={pickFrom} placeholder="Who paid" /></div>
           <div className="space-y-1"><Label>Received by</Label><PartySelect value={to} onChange={pickTo} placeholder="Who got the money" /></div>
-          {dealSelect("Payer's deal", fromDeal, setFromDeal, from)}
-          {dealSelect("Receiver's deal", toDeal, setToDeal, to)}
+          {dealSelect("Payer's deal / truck", fromDeal, setFromDeal, itemsOf(from, true))}
+          {dealSelect("Receiver's deal / truck", toDeal, setToDeal, itemsOf(to, false))}
           <div className="space-y-1"><Label htmlFor="st-amount">Amount (₹)</Label><Input id="st-amount" type="number" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
           <div className="space-y-1"><Label htmlFor="st-date">Date</Label><Input id="st-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           <div className="space-y-1 sm:col-span-2"><Label htmlFor="st-ref">Reference (optional)</Label><Input id="st-ref" placeholder="UTR, cheque or bank reference" value={reference} onChange={(e) => setReference(e.target.value)} /></div>
@@ -126,9 +131,9 @@ export function SettlementsList({ dealId, partyId, locked, preset }: { dealId?: 
           <TableBody>{rows.map((s) => (
             <TableRow key={s.id} className={s.status === "cancelled" ? "text-muted-foreground" : undefined}>
               <TableCell><div className="font-medium whitespace-nowrap">{s.settlement_no}</div><div className="text-xs text-muted-foreground">{fmtDate(s.settlement_date)}</div></TableCell>
-              <TableCell>{party(s.from_party_id, s.from_party_name)}{deal(s.from_deal_id, s.from_deal_no)}</TableCell>
+              <TableCell>{party(s.from_party_id, s.from_party_name)}{deal(s.from_deal_id, s.from_deal_no)}{s.from_vehicle_no && <div className="text-xs">Truck {s.from_vehicle_no}</div>}</TableCell>
               <TableCell><ArrowRight className="h-4 w-4 text-muted-foreground" /></TableCell>
-              <TableCell>{party(s.to_party_id, s.to_party_name)}{deal(s.to_deal_id, s.to_deal_no)}</TableCell>
+              <TableCell>{party(s.to_party_id, s.to_party_name)}{deal(s.to_deal_id, s.to_deal_no)}{s.to_vehicle_no && <div className="text-xs">Truck {s.to_vehicle_no}</div>}</TableCell>
               <TableCell className="text-sm">{s.description}{s.reference ? <span className="text-xs text-muted-foreground"> · {s.reference}</span> : null}
                 {s.status === "cancelled" && <div className="text-xs">Cancelled {fmtDate(s.cancelled_at)}: {s.cancel_reason}</div>}</TableCell>
               <TableCell className={`text-right tabular-nums ${s.status === "cancelled" ? "line-through" : ""}`}>{inr(s.amount)}</TableCell>

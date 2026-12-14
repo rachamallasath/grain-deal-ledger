@@ -1120,6 +1120,8 @@ export type Database = {
       party_settlements: {
         Row: {
           amount: number
+          batch_payload: Json | null
+          batch_ref: string | null
           cancel_reason: string | null
           cancelled_at: string | null
           cancelled_by: string | null
@@ -1129,6 +1131,7 @@ export type Database = {
           description: string | null
           from_deal_id: string | null
           from_party_id: string
+          from_truck_id: string | null
           id: string
           is_sample: boolean
           reference: string | null
@@ -1137,10 +1140,13 @@ export type Database = {
           status: string
           to_deal_id: string | null
           to_party_id: string
+          to_truck_id: string | null
         }
         ComputedFields: never
         Insert: {
           amount: number
+          batch_payload?: Json | null
+          batch_ref?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
@@ -1150,6 +1156,7 @@ export type Database = {
           description?: string | null
           from_deal_id?: string | null
           from_party_id: string
+          from_truck_id?: string | null
           id?: string
           is_sample?: boolean
           reference?: string | null
@@ -1158,9 +1165,12 @@ export type Database = {
           status?: string
           to_deal_id?: string | null
           to_party_id: string
+          to_truck_id?: string | null
         }
         Update: {
           amount?: number
+          batch_payload?: Json | null
+          batch_ref?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
@@ -1170,6 +1180,7 @@ export type Database = {
           description?: string | null
           from_deal_id?: string | null
           from_party_id?: string
+          from_truck_id?: string | null
           id?: string
           is_sample?: boolean
           reference?: string | null
@@ -1178,6 +1189,7 @@ export type Database = {
           status?: string
           to_deal_id?: string | null
           to_party_id?: string
+          to_truck_id?: string | null
         }
         Relationships: [
           {
@@ -1209,6 +1221,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "party_settlements_from_truck_id_fkey"
+            columns: ["from_truck_id"]
+            isOneToOne: false
+            referencedRelation: "deal_trucks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_from_truck_id_fkey"
+            columns: ["from_truck_id"]
+            isOneToOne: false
+            referencedRelation: "truck_summary"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "party_settlements_to_deal_id_fkey"
             columns: ["to_deal_id"]
             isOneToOne: false
@@ -1234,6 +1260,20 @@ export type Database = {
             columns: ["to_party_id"]
             isOneToOne: false
             referencedRelation: "party_balances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_to_truck_id_fkey"
+            columns: ["to_truck_id"]
+            isOneToOne: false
+            referencedRelation: "deal_trucks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_to_truck_id_fkey"
+            columns: ["to_truck_id"]
+            isOneToOne: false
+            referencedRelation: "truck_summary"
             referencedColumns: ["id"]
           },
         ]
@@ -2126,6 +2166,7 @@ export type Database = {
       settlement_summary: {
         Row: {
           amount: number | null
+          batch_ref: string | null
           cancel_reason: string | null
           cancelled_at: string | null
           cancelled_by: string | null
@@ -2137,6 +2178,8 @@ export type Database = {
           from_deal_no: string | null
           from_party_id: string | null
           from_party_name: string | null
+          from_truck_id: string | null
+          from_vehicle_no: string | null
           id: string | null
           is_sample: boolean | null
           reference: string | null
@@ -2147,6 +2190,8 @@ export type Database = {
           to_deal_no: string | null
           to_party_id: string | null
           to_party_name: string | null
+          to_truck_id: string | null
+          to_vehicle_no: string | null
         }
         ComputedFields: never
         Relationships: [
@@ -2179,6 +2224,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "party_settlements_from_truck_id_fkey"
+            columns: ["from_truck_id"]
+            isOneToOne: false
+            referencedRelation: "deal_trucks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_from_truck_id_fkey"
+            columns: ["from_truck_id"]
+            isOneToOne: false
+            referencedRelation: "truck_summary"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "party_settlements_to_deal_id_fkey"
             columns: ["to_deal_id"]
             isOneToOne: false
@@ -2204,6 +2263,20 @@ export type Database = {
             columns: ["to_party_id"]
             isOneToOne: false
             referencedRelation: "party_balances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_to_truck_id_fkey"
+            columns: ["to_truck_id"]
+            isOneToOne: false
+            referencedRelation: "deal_trucks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_to_truck_id_fkey"
+            columns: ["to_truck_id"]
+            isOneToOne: false
+            referencedRelation: "truck_summary"
             referencedColumns: ["id"]
           },
         ]
@@ -2356,6 +2429,10 @@ export type Database = {
         Returns: string
       }
       create_settlement: { Args: { _s: Json }; Returns: string }
+      create_settlement_batch: {
+        Args: { _from_allocations: Json; _s: Json; _to_allocations: Json }
+        Returns: string[]
+      }
       fy_label: { Args: { d: string }; Returns: string }
       generate_sample_data: { Args: Record<PropertyKey, never>; Returns: Json }
       gst_split: {

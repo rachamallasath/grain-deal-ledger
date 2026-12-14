@@ -20,3 +20,6 @@
 - [x] Optional parameters per commodity (Settings) with agreed and actual values on the seller and buyer sides of a deal
 - [x] Add and remove expense categories in Settings
 - [x] Payment window: "Other party (paid directly)" mode that settles through another party without cash or bank
+- [ ] Show allocations for both parties' deals and transporter trucks in other-party payments
+- [ ] Save multi-deal settlements atomically and include them in truck and deal dues
+- [ ] Verify allocation, cancellation, ledger balance and the payment window
