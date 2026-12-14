@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { z } from "zod";
-import { Download, Printer } from "lucide-react";
+import { Download, Plus, Printer } from "lucide-react";
+import { AdjustmentDialog, AdjustmentsList } from "@/components/crm/adjustment-form";
 import { AppShell } from "@/components/crm/app-shell";
 import { LedgerTable, runningBalances } from "@/components/crm/ledger-table";
 import { PartySelect } from "@/components/crm/party-select";
@@ -28,6 +29,7 @@ function LedgersBody() {
   const { party, view, account } = Route.useSearch();
   const nav = Route.useNavigate();
   const [p, setP] = useState<{ period: Period; from: string; to: string }>({ period: "all", from: "", to: "" });
+  const [adjOpen, setAdjOpen] = useState(false);
   const range = periodRange(p.period, p.from, p.to);
   const parties = useQuery(q.parties());
   const ledger = useQuery({ ...q.partyLedger(party ?? ""), enabled: !!party });
@@ -57,7 +59,8 @@ function LedgersBody() {
       <div className="no-print mb-3 flex flex-wrap items-center gap-2">
         <TabsList><TabsTrigger value="party">Party ledger</TabsTrigger><TabsTrigger value="cash">Cash &amp; bank book</TabsTrigger></TabsList>
         <PeriodFilter {...p} onChange={setP} />
-        <Button size="sm" variant="outline" className="ml-auto" onClick={() => window.print()}><Printer className="h-4 w-4" />Print / PDF</Button>
+        <Button size="sm" variant="outline" className="ml-auto" onClick={() => setAdjOpen(true)}><Plus className="h-4 w-4" />Other adjustment</Button>
+        <Button size="sm" variant="outline" onClick={() => window.print()}><Printer className="h-4 w-4" />Print / PDF</Button>
       </div>
 
       <TabsContent value="party" className="space-y-3">
@@ -72,11 +75,14 @@ function LedgersBody() {
             ], rows);
           }}><Download className="h-4 w-4" />Excel</Button>}
         </div>
-        {!party ? <Empty>Choose a party to see its ledger.</Empty> : (
-          <Section title={`Ledger — ${partyName}`}>
-            <LedgerTable rows={rows} opening={opening} running showDeal />
-            <p className="mt-2 text-xs text-muted-foreground">Dr balance means the party owes you; Cr balance means you owe the party.</p>
-          </Section>
+        {!party ? <Empty>Choose a party to see its ledger and adjustments.</Empty> : (
+          <>
+            <Section title={`Ledger — ${partyName}`}>
+              <LedgerTable rows={rows} opening={opening} running showDeal />
+              <p className="mt-2 text-xs text-muted-foreground">Dr balance means the party owes you; Cr balance means you owe the party.</p>
+            </Section>
+            <AdjustmentsList partyId={party} />
+          </>
         )}
       </TabsContent>
 
@@ -103,6 +109,7 @@ function LedgersBody() {
           </Table></div>
         </Section>
       </TabsContent>
+      <AdjustmentDialog open={adjOpen} onOpenChange={setAdjOpen} preset={party ? { partyId: party } : {}} />
     </Tabs>
   );
 }

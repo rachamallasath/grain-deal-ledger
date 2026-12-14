@@ -29,9 +29,32 @@ function SettingsBody() {
   const commodities = useQuery(q.commodities());
   const categories = useQuery(q.categories());
   const users = useQuery(q.users());
+  const deals = useQuery(q.deals());
+  const parties = useQuery(q.parties());
   const [acc, setAcc] = useState({ name: "", kind: "bank" as "bank" | "cash", bank_name: "", account_number: "", ifsc: "", opening: "" });
   const [com, setCom] = useState({ name: "", hsn: "" });
   const [cat, setCat] = useState("");
+  const [sampleBusy, setSampleBusy] = useState<"generate" | "remove" | null>(null);
+  const sampleLoaded = (deals.data ?? []).some((d) => d.is_sample) || (parties.data ?? []).some((p) => p.is_sample);
+
+  async function generateSample() {
+    setSampleBusy("generate");
+    const { data, error } = await supabase.rpc("generate_sample_data");
+    setSampleBusy(null);
+    if (error) { toast.error(error.message); return; }
+    const result = data as { parties?: number; deals?: number; trucks?: number; payments?: number; adjustments?: number } | null;
+    toast.success(`Sample set added: ${result?.deals ?? 0} deals, ${result?.trucks ?? 0} trucks and ${result?.payments ?? 0} payments`);
+    void qc.invalidateQueries();
+  }
+  async function removeSample() {
+    if (!window.confirm("Remove all generated sample records? Your own records will not be removed.")) return;
+    setSampleBusy("remove");
+    const { error } = await supabase.rpc("remove_sample_data");
+    setSampleBusy(null);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Generated sample records removed");
+    void qc.invalidateQueries();
+  }
 
   async function run(res: PromiseLike<{ error: { message: string } | null }>, msg: string) {
     const { error } = await res;
@@ -64,13 +87,14 @@ function SettingsBody() {
               <TableCell>{[a.bank_name, a.account_number].filter(Boolean).join(" · ") || "—"}</TableCell><TableCell className="text-right tabular-nums">{inr(a.balance)}</TableCell></TableRow>
           ))}</TableBody>
         </Table>
-        <div className="mt-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-7">
+        <div className="mt-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-8">
           <Input className="lg:col-span-2" placeholder="Account name" value={acc.name} onChange={(e) => setAcc({ ...acc, name: e.target.value })} aria-label="Account name" />
           <Select value={acc.kind} onValueChange={(v) => setAcc({ ...acc, kind: v === "cash" ? "cash" : "bank" })}>
             <SelectTrigger aria-label="Account type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="bank">Bank</SelectItem><SelectItem value="cash">Cash</SelectItem></SelectContent>
           </Select>
           <Input placeholder="Bank name" value={acc.bank_name} onChange={(e) => setAcc({ ...acc, bank_name: e.target.value })} aria-label="Bank name" />
           <Input placeholder="Account number" value={acc.account_number} onChange={(e) => setAcc({ ...acc, account_number: e.target.value })} aria-label="Account number" />
+          <Input placeholder="IFSC" value={acc.ifsc} onChange={(e) => setAcc({ ...acc, ifsc: e.target.value })} aria-label="IFSC" />
           <Input placeholder="Opening balance" type="number" min="0" step="0.01" value={acc.opening} onChange={(e) => setAcc({ ...acc, opening: e.target.value })} aria-label="Opening balance" />
           <Button onClick={() => void addAccount()}><Plus className="h-4 w-4" />Add account</Button>
         </div>
@@ -94,6 +118,20 @@ function SettingsBody() {
           <Input placeholder="New expense category" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="New expense category" />
           <Button variant="outline" onClick={() => void addCategory()}>Add</Button>
         </div>
+      </Section>
+
+      <Section title="Sample data" className="lg:col-span-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="max-w-2xl text-sm text-muted-foreground">
+            <p>Add a realistic Maize and Paddy workbook with suppliers, buyers, transporters, trucks, expenses, payments and an adjustment.</p>
+            <p className="mt-1">Every generated record is marked as sample. Removal refuses to proceed if your own records use a sample party.</p>
+          </div>
+          {isAdmin && <div className="flex gap-2">
+            <Button variant="outline" disabled={sampleBusy !== null || sampleLoaded} onClick={() => void generateSample()}>{sampleBusy === "generate" ? "Adding…" : "Add sample data"}</Button>
+            <Button variant="destructive" disabled={sampleBusy !== null || !sampleLoaded} onClick={() => void removeSample()}>{sampleBusy === "remove" ? "Removing…" : "Remove sample data"}</Button>
+          </div>}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">{sampleLoaded ? "Sample data is currently loaded." : "No generated sample deals are currently loaded."}{!isAdmin ? " Only an administrator can change this." : ""}</p>
       </Section>
 
       <Section title="Users" className="lg:col-span-2">

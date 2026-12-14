@@ -167,8 +167,13 @@
   }
 }
 
+.deal-print-tab[hidden] { display: none; }
+
 @media print {
   .no-print { display: none !important; }
   body { background: white; }
   .print-area { padding: 0 !important; }
+  .deal-print-tab[hidden] { display: block !important; }
+  .deal-print-tab { margin-top: 1rem; break-inside: auto; }
+  .deal-print-tab section, .deal-print-tab tr { break-inside: avoid; }
 }

@@ -6,6 +6,7 @@ import { Download, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/crm/app-shell";
 import { PaymentDialog } from "@/components/crm/payment-form";
+import { PaymentDetailDialog } from "@/components/crm/payment-detail";
 import { PeriodFilter } from "@/components/crm/period-filter";
 import { Empty, StatCard, StatusBadge } from "@/components/crm/ui-bits";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { q, n } from "@/lib/db";
+import { q, n, type PaymentSummary } from "@/lib/db";
 import { exportToExcel } from "@/lib/export";
 import { fmtDate, inr, labelize } from "@/lib/format";
 import { pageHead } from "@/lib/head";
@@ -34,6 +35,7 @@ function PaymentsBody() {
   const [text, setText] = useState("");
   const [p, setP] = useState<{ period: Period; from: string; to: string }>({ period: "all", from: "", to: "" });
   const [cancelId, setCancelId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<PaymentSummary | null>(null);
   const [reason, setReason] = useState("");
 
   const rows = useMemo(() => {
@@ -94,12 +96,13 @@ function PaymentsBody() {
               <TableCell className={`text-right tabular-nums ${x.status === "cancelled" ? "line-through" : IN_TYPES.includes(x.payment_type ?? "") ? "text-success" : "text-loss"}`}>{inr(x.amount)}</TableCell>
               <TableCell className="text-right tabular-nums">{n(x.unallocated) > 0.005 ? inr(x.unallocated) : "—"}</TableCell>
               <TableCell><StatusBadge s={x.status} /></TableCell>
-              <TableCell className="text-right">{x.status !== "cancelled" && x.id && <Button size="sm" variant="ghost" className="text-loss" onClick={() => setCancelId(x.id)}>Cancel</Button>}</TableCell>
+              <TableCell><div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => setSelected(x)}>Details</Button>{x.status !== "cancelled" && x.id && <Button size="sm" variant="ghost" className="text-loss" onClick={() => setCancelId(x.id)}>Cancel</Button>}</div></TableCell>
             </TableRow>
           ))}</TableBody>
         </Table></div>
       )}
       <PaymentDialog open={open} onOpenChange={setOpen} />
+      <PaymentDetailDialog payment={selected} onClose={() => setSelected(null)} />
       <Dialog open={cancelId !== null} onOpenChange={(o) => { if (!o) setCancelId(null); }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Cancel this payment?</DialogTitle></DialogHeader>

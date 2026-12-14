@@ -14,6 +14,7 @@ import { Route as LedgersRouteImport } from './routes/ledgers'
 import { Route as PaymentsRouteImport } from './routes/payments'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as TallyRouteImport } from './routes/tally'
 import { Route as DealsIndexRouteImport } from './routes/deals/index'
 import { Route as DealsDealIdRouteImport } from './routes/deals/$dealId'
 import { Route as DealsNewRouteImport } from './routes/deals/new'
@@ -43,6 +44,11 @@ const ReportsRoute = ReportsRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TallyRoute = TallyRouteImport.update({
+  id: '/tally',
+  path: '/tally',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DealsIndexRoute = DealsIndexRouteImport.update({
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/payments': typeof PaymentsRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
+  '/tally': typeof TallyRoute
   '/deals/$dealId': typeof DealsDealIdRoute
   '/deals/new': typeof DealsNewRoute
   '/parties/$partyId': typeof PartiesPartyIdRoute
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/payments': typeof PaymentsRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
+  '/tally': typeof TallyRoute
   '/deals/$dealId': typeof DealsDealIdRoute
   '/deals/new': typeof DealsNewRoute
   '/parties/$partyId': typeof PartiesPartyIdRoute
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/payments': typeof PaymentsRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
+  '/tally': typeof TallyRoute
   '/deals/$dealId': typeof DealsDealIdRoute
   '/deals/new': typeof DealsNewRoute
   '/parties/$partyId': typeof PartiesPartyIdRoute
@@ -116,6 +125,7 @@ export interface FileRouteTypes {
     | '/payments'
     | '/reports'
     | '/settings'
+    | '/tally'
     | '/deals/$dealId'
     | '/deals/new'
     | '/parties/$partyId'
@@ -128,6 +138,7 @@ export interface FileRouteTypes {
     | '/payments'
     | '/reports'
     | '/settings'
+    | '/tally'
     | '/deals/$dealId'
     | '/deals/new'
     | '/parties/$partyId'
@@ -140,6 +151,7 @@ export interface FileRouteTypes {
     | '/payments'
     | '/reports'
     | '/settings'
+    | '/tally'
     | '/deals/$dealId'
     | '/deals/new'
     | '/parties/$partyId'
@@ -153,6 +165,7 @@ export interface RootRouteChildren {
   PaymentsRoute: typeof PaymentsRoute
   ReportsRoute: typeof ReportsRoute
   SettingsRoute: typeof SettingsRoute
+  TallyRoute: typeof TallyRoute
   DealsDealIdRoute: typeof DealsDealIdRoute
   DealsNewRoute: typeof DealsNewRoute
   PartiesPartyIdRoute: typeof PartiesPartyIdRoute
@@ -195,6 +208,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tally': {
+      id: '/tally'
+      path: '/tally'
+      fullPath: '/tally'
+      preLoaderRoute: typeof TallyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/deals/': {
@@ -241,6 +261,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaymentsRoute: PaymentsRoute,
   ReportsRoute: ReportsRoute,
   SettingsRoute: SettingsRoute,
+  TallyRoute: TallyRoute,
   DealsDealIdRoute: DealsDealIdRoute,
   DealsNewRoute: DealsNewRoute,
   PartiesPartyIdRoute: PartiesPartyIdRoute,

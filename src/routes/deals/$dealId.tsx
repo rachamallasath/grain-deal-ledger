@@ -11,6 +11,7 @@ import { DealForm } from "@/components/crm/deal-form";
 import { TruckDialog } from "@/components/crm/truck-form";
 import { ExpenseDialog } from "@/components/crm/expense-form";
 import { PaymentDialog, type PaymentPreset } from "@/components/crm/payment-form";
+import { AdjustmentsList } from "@/components/crm/adjustment-form";
 import { DocumentsPanel } from "@/components/crm/documents-panel";
 import { LedgerTable } from "@/components/crm/ledger-table";
 import { Empty, Field, Money, Section, StatCard, StatusBadge } from "@/components/crm/ui-bits";
@@ -160,19 +161,19 @@ function DealBody() {
           <TabsTrigger value="transport">Transportation</TabsTrigger><TabsTrigger value="ledger">Deal Ledger</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="supplier" className="space-y-4">
+        <TabsContent value="supplier" forceMount className="deal-print-tab space-y-4">
           <PartySide d={d} side="supplier" locked={locked} onPay={() => pay({ type: "supplier_payment", partyId: d.supplier_id ?? "", dealId, amount: Math.max(n(d.supplier_balance), 0) })} />
           {expenseList("supplier", "Supplier-side expenses")}
           <Section title="Supplier ledger for this deal"><LedgerTable rows={led.filter((l) => l.party_id === d.supplier_id)} running opening={0} /></Section>
         </TabsContent>
 
-        <TabsContent value="buyer" className="space-y-4">
+        <TabsContent value="buyer" forceMount className="deal-print-tab space-y-4">
           <PartySide d={d} side="buyer" locked={locked} onPay={() => pay({ type: "buyer_receipt", partyId: d.buyer_id ?? "", dealId, amount: Math.max(n(d.buyer_balance), 0) })} />
           {expenseList("buyer", "Buyer-side expenses")}
           <Section title="Buyer ledger for this deal"><LedgerTable rows={led.filter((l) => l.party_id === d.buyer_id)} running opening={0} /></Section>
         </TabsContent>
 
-        <TabsContent value="transport" className="space-y-4">
+        <TabsContent value="transport" forceMount className="deal-print-tab space-y-4">
           <Section title="Trucks" actions={!locked && <Button size="sm" onClick={() => { setTruckEdit(null); setTruckOpen(true); }}><Plus className="h-4 w-4" />Add truck</Button>}>
             {tr.length === 0 ? <Empty>No trucks yet. Add a truck to record weights and freight.</Empty> : (
               <div className="overflow-x-auto"><Table>
@@ -207,9 +208,10 @@ function DealBody() {
           {expenseList("transport", "Other transport expenses")}
         </TabsContent>
 
-        <TabsContent value="ledger" className="space-y-4">
+        <TabsContent value="ledger" forceMount className="deal-print-tab space-y-4">
           <Section title="Deal ledger"><LedgerTable rows={led} showParty /></Section>
           {expenseList("other", "Other expenses")}
+          <AdjustmentsList dealId={dealId} locked={locked} />
           <div className="no-print"><DocumentsPanel link={{ deal_id: dealId }} trucks={tr.map((t) => ({ id: t.id, vehicle_no: t.vehicle_no }))} /></div>
         </TabsContent>
       </Tabs>

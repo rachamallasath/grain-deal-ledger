@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountForWeight, dealProfit, equivalentRates, gstSplit, truckShortage } from "@/lib/calc";
+import { adjustmentProfitEffect, amountForWeight, dealProfit, equivalentRates, gstSplit, truckShortage } from "@/lib/calc";
 
 describe("grain trade calculations", () => {
   it("converts ₹/MT and ₹/Quintal through kg", () => {
@@ -18,6 +18,10 @@ describe("grain trade calculations", () => {
   });
   it("net deal profit", () => {
     expect(dealProfit({ sales: 546250, purchase: 484000, loading: 1500, unloading: 800, transport: 33000, other: 0 })).toBe(26950);
+  });
+  it("debit adjustments add to profit and credit adjustments reduce it", () => {
+    expect(adjustmentProfitEffect("debit", 3500)).toBe(3500);
+    expect(adjustmentProfitEffect("credit", 3500)).toBe(-3500);
   });
   it("GST exclusive and inclusive", () => {
     expect(gstSplit(1000, true, 5, false)).toEqual({ taxable: 1000, tax: 50 });

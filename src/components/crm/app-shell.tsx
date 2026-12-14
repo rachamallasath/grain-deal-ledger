@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BookOpen, FileBarChart, Handshake, LayoutDashboard, LogOut, Settings, Users, Wallet, Wheat, Plus } from "lucide-react";
+import { ArrowLeftRight, BookOpen, FileBarChart, Handshake, LayoutDashboard, LogOut, Settings, Users, Wallet, Wheat, Plus } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu,
   SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar,
@@ -17,6 +17,7 @@ const items = [
   { title: "Payments", url: "/payments", icon: Wallet },
   { title: "Master Accounts", url: "/parties", icon: Users },
   { title: "Reports", url: "/reports", icon: FileBarChart },
+  { title: "Tally", url: "/tally", icon: ArrowLeftRight },
   { title: "Settings", url: "/settings", icon: Settings },
 ] as const;
 
