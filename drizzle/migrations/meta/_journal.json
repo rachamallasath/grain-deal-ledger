@@ -1,34 +1,5 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1797256573983,
-      "tag": "0000_migration",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1797257189848,
-      "tag": "0001_expense_payer",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797257323083,
-      "tag": "0002_ledger_paid_by_text",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1797257394276,
-      "tag": "0003_ledger_cost_notes",
-      "breakpoints": true
-    }
-  ]
+  "entries": []
 }
