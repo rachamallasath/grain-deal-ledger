@@ -185,6 +185,7 @@ export type Database = {
           hsn_code: string | null
           id: string
           name: string
+          quantity_unit: string
         }
         ComputedFields: never
         Insert: {
@@ -193,6 +194,7 @@ export type Database = {
           hsn_code?: string | null
           id?: string
           name: string
+          quantity_unit?: string
         }
         Update: {
           active?: boolean
@@ -200,6 +202,7 @@ export type Database = {
           hsn_code?: string | null
           id?: string
           name?: string
+          quantity_unit?: string
         }
         Relationships: []
       }
@@ -398,6 +401,7 @@ export type Database = {
       deal_trucks: {
         Row: {
           buyer_net_kg: number | null
+          buyer_quantity: number | null
           created_at: string
           deal_id: string
           delivery_date: string | null
@@ -415,6 +419,7 @@ export type Database = {
           remarks: string | null
           status: Database["public"]["Enums"]["truck_status"]
           supplier_net_kg: number
+          supplier_quantity: number | null
           transporter_id: string | null
           updated_at: string
           vehicle_no: string
@@ -422,6 +427,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           buyer_net_kg?: number | null
+          buyer_quantity?: number | null
           created_at?: string
           deal_id: string
           delivery_date?: string | null
@@ -439,12 +445,14 @@ export type Database = {
           remarks?: string | null
           status?: Database["public"]["Enums"]["truck_status"]
           supplier_net_kg?: number
+          supplier_quantity?: number | null
           transporter_id?: string | null
           updated_at?: string
           vehicle_no: string
         }
         Update: {
           buyer_net_kg?: number | null
+          buyer_quantity?: number | null
           created_at?: string
           deal_id?: string
           delivery_date?: string | null
@@ -462,6 +470,7 @@ export type Database = {
           remarks?: string | null
           status?: Database["public"]["Enums"]["truck_status"]
           supplier_net_kg?: number
+          supplier_quantity?: number | null
           transporter_id?: string | null
           updated_at?: string
           vehicle_no?: string
@@ -510,6 +519,7 @@ export type Database = {
           delivery_location: string | null
           expected_delivery_date: string | null
           expected_qty_kg: number | null
+          expected_quantity: number | null
           id: string
           is_finalized: boolean
           is_sample: boolean
@@ -524,6 +534,7 @@ export type Database = {
           purchase_date: string | null
           purchase_rate: number
           purchase_rate_unit: Database["public"]["Enums"]["rate_unit"]
+          quantity_unit: string
           remarks: string | null
           s_gst_applicable: boolean
           s_gst_pct: number
@@ -552,6 +563,7 @@ export type Database = {
           delivery_location?: string | null
           expected_delivery_date?: string | null
           expected_qty_kg?: number | null
+          expected_quantity?: number | null
           id?: string
           is_finalized?: boolean
           is_sample?: boolean
@@ -566,6 +578,7 @@ export type Database = {
           purchase_date?: string | null
           purchase_rate: number
           purchase_rate_unit?: Database["public"]["Enums"]["rate_unit"]
+          quantity_unit?: string
           remarks?: string | null
           s_gst_applicable?: boolean
           s_gst_pct?: number
@@ -593,6 +606,7 @@ export type Database = {
           delivery_location?: string | null
           expected_delivery_date?: string | null
           expected_qty_kg?: number | null
+          expected_quantity?: number | null
           id?: string
           is_finalized?: boolean
           is_sample?: boolean
@@ -607,6 +621,7 @@ export type Database = {
           purchase_date?: string | null
           purchase_rate?: number
           purchase_rate_unit?: Database["public"]["Enums"]["rate_unit"]
+          quantity_unit?: string
           remarks?: string | null
           s_gst_applicable?: boolean
           s_gst_pct?: number
@@ -1830,12 +1845,14 @@ export type Database = {
           deal_date: string | null
           deal_no: string | null
           delivered_kg: number | null
+          delivered_quantity: number | null
           delivered_trucks: number | null
           delivery_date: string | null
           delivery_location: string | null
           estimated_profit: number | null
           expected_delivery_date: string | null
           expected_qty_kg: number | null
+          expected_quantity: number | null
           expense_payable: number | null
           freight_total: number | null
           gross_margin: number | null
@@ -1845,6 +1862,7 @@ export type Database = {
           is_finalized: boolean | null
           is_sample: boolean | null
           loaded_kg: number | null
+          loaded_quantity: number | null
           loading_exp: number | null
           loading_location: string | null
           margin_pct: number | null
@@ -1869,6 +1887,7 @@ export type Database = {
           purchase_rate_unit: Database["public"]["Enums"]["rate_unit"] | null
           purchase_tax: number | null
           purchase_total: number | null
+          quantity_unit: string | null
           remarks: string | null
           s_gst_applicable: boolean | null
           s_gst_pct: number | null
@@ -1887,6 +1906,7 @@ export type Database = {
           selling_rate_unit: Database["public"]["Enums"]["rate_unit"] | null
           shortage_kg: number | null
           shortage_pct: number | null
+          shortage_quantity: number | null
           status: Database["public"]["Enums"]["deal_status"] | null
           supplier_balance: number | null
           supplier_id: string | null
@@ -2345,6 +2365,7 @@ export type Database = {
       truck_summary: {
         Row: {
           buyer_net_kg: number | null
+          buyer_quantity: number | null
           created_at: string | null
           deal_id: string | null
           delivery_date: string | null
@@ -2363,8 +2384,10 @@ export type Database = {
           remarks: string | null
           shortage_kg: number | null
           shortage_pct: number | null
+          shortage_quantity: number | null
           status: Database["public"]["Enums"]["truck_status"] | null
           supplier_net_kg: number | null
+          supplier_quantity: number | null
           transporter_id: string | null
           transporter_name: string | null
           updated_at: string | null
@@ -2433,6 +2456,14 @@ export type Database = {
         Args: { _from_allocations: Json; _s: Json; _to_allocations: Json }
         Returns: string[]
       }
+      deal_quantity: {
+        Args: { _deal: string; _paired?: boolean; _side: string }
+        Returns: number
+      }
+      deal_trade_amount: {
+        Args: { _deal: string; _side: string }
+        Returns: number
+      }
       fy_label: { Args: { d: string }; Returns: string }
       generate_sample_data: { Args: Record<PropertyKey, never>; Returns: Json }
       gst_split: {
@@ -2458,6 +2489,7 @@ export type Database = {
         Returns: string
       }
       party_word: { Args: { _v: string }; Returns: string }
+      quantity_scale: { Args: { _unit: string }; Returns: number }
       rate_per_kg: {
         Args: { _rate: number; _unit: Database["public"]["Enums"]["rate_unit"] }
         Returns: number
@@ -2484,6 +2516,7 @@ export type Database = {
         }
         Returns: string
       }
+      weight_unit: { Args: { _unit: string }; Returns: boolean }
     }
     Enums: {
       account_kind:
@@ -2519,7 +2552,7 @@ export type Database = {
         | "transporter_payment"
         | "other_payment"
         | "other_receipt"
-      rate_unit: "quintal" | "mt"
+      rate_unit: "quintal" | "mt" | "kg"
       truck_status:
         | "pending_loading"
         | "loaded"
@@ -2689,7 +2722,7 @@ export const Constants = {
         "other_payment",
         "other_receipt",
       ],
-      rate_unit: ["quintal", "mt"],
+      rate_unit: ["quintal", "mt", "kg"],
       truck_status: [
         "pending_loading",
         "loaded",

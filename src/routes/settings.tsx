@@ -16,6 +16,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { q } from "@/lib/db";
 import { fmtDate, inr, labelize } from "@/lib/format";
 import { pageHead } from "@/lib/head";
+import { PARAMETER_UNITS } from "@/lib/measurement-units";
+import { QuantityUnitSelect } from "@/components/crm/quantity-unit-select";
 
 export const Route = createFileRoute("/settings")({
   head: () => pageHead("Settings", "Cash and bank accounts, commodities, expense categories and users."),
@@ -35,7 +37,7 @@ function SettingsBody() {
   const deals = useQuery(q.deals());
   const parties = useQuery(q.parties());
   const [acc, setAcc] = useState({ name: "", kind: "bank" as "bank" | "cash", bank_name: "", account_number: "", ifsc: "", opening: "" });
-  const [com, setCom] = useState({ name: "", hsn: "" });
+  const [com, setCom] = useState({ name: "", hsn: "", unit: "quintal" });
   const [cat, setCat] = useState("");
   const [sampleBusy, setSampleBusy] = useState<"generate" | "remove" | null>(null);
   const sampleLoaded = (deals.data ?? []).some((d) => d.is_sample) || (parties.data ?? []).some((p) => p.is_sample);
@@ -72,7 +74,7 @@ function SettingsBody() {
   }
   async function addCommodity() {
     if (!com.name.trim()) { toast.error("Enter a commodity name"); return; }
-    if (await run(supabase.from("commodities").insert({ name: com.name.trim(), hsn_code: com.hsn || null }), "Commodity added")) setCom({ name: "", hsn: "" });
+    if (await run(supabase.from("commodities").insert({ name: com.name.trim(), hsn_code: com.hsn || null, quantity_unit: com.unit }), "Commodity added")) setCom({ name: "", hsn: "", unit: "quintal" });
   }
   async function addCategory() {
     if (!cat.trim()) { toast.error("Enter a category name"); return; }
@@ -137,6 +139,10 @@ function SettingsBody() {
               <Button size="sm" variant="ghost" aria-expanded={openCom === c.id} onClick={() => { setOpenCom(openCom === c.id ? null : c.id); setPar({ name: "", unit: "", required: false }); }}>
                 Parameters ({(params.data ?? []).filter((p) => p.commodity_id === c.id && p.active).length})</Button>
               <Switch checked={c.active} aria-label={`${c.name} active`} onCheckedChange={(v) => void run(supabase.from("commodities").update({ active: v }).eq("id", c.id), v ? "Commodity enabled" : "Commodity disabled")} /></div>
+            <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
+              <span className="text-xs text-muted-foreground">Measuring unit</span>
+              <QuantityUnitSelect value={c.quantity_unit} label={`Measuring unit for ${c.name}`} onChange={(v) => void run(supabase.from("commodities").update({ quantity_unit: v }).eq("id", c.id).select("id").single(), "Commodity unit saved; existing deals keep their unit")} />
+            </div>
             {openCom === c.id && (
               <div className="mt-2 space-y-2 rounded-md border bg-muted/30 p-2">
                 {(params.data ?? []).filter((p) => p.commodity_id === c.id && p.active).map((p) => (
@@ -154,15 +160,18 @@ function SettingsBody() {
                   <label className="flex items-center gap-1.5 text-xs"><Switch checked={par.required} onCheckedChange={(v) => setPar({ ...par, required: v })} aria-label="New parameter compulsory" />Compulsory</label>
                   <Button size="sm" variant="outline" onClick={() => void addParam(c.id)}>Add parameter</Button>
                 </div>
+                <p className="text-xs text-muted-foreground">Choose a suggested unit or type any custom unit. Leave it blank for a unitless parameter.</p>
               </div>
             )}
           </li>
         ))}</ul>
-        <datalist id="param-units"><option value="%" /><option value="mm" /><option value="kg" /><option value="g" /><option value="ppm" /><option value="count" /></datalist>
+        <datalist id="param-units">{PARAMETER_UNITS.map((u) => <option key={u} value={u} />)}</datalist>
         <p className="mt-2 text-xs text-muted-foreground">Parameters are optional. Add them to a commodity only if you want deals to record them.</p>
-        <div className="mt-3 flex gap-2">
+        <p className="mt-1 text-xs text-muted-foreground">New deals use this measuring unit. Pieces, bags and litres are priced per unit, not converted to kilograms.</p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <Input placeholder="New commodity" value={com.name} onChange={(e) => setCom({ ...com, name: e.target.value })} aria-label="New commodity" />
-          <Input className="w-32" placeholder="HSN code" value={com.hsn} onChange={(e) => setCom({ ...com, hsn: e.target.value })} aria-label="HSN code" />
+          <Input placeholder="HSN code" value={com.hsn} onChange={(e) => setCom({ ...com, hsn: e.target.value })} aria-label="HSN code" />
+          <QuantityUnitSelect value={com.unit} label="New commodity measuring unit" onChange={(v) => setCom({ ...com, unit: v })} />
           <Button variant="outline" onClick={() => void addCommodity()}>Add</Button>
         </div>
       </Section>

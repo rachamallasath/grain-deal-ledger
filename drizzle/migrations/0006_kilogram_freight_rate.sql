@@ -1,0 +1,1 @@
+CREATE OR REPLACE FUNCTION public.truck_freight_from_rate() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN IF new.freight_rate IS NOT NULL THEN new.freight_amount:=round(new.freight_rate * coalesce(new.freight_qty_kg,new.buyer_net_kg,0) * public.rate_per_kg(1,new.freight_rate_unit),2); END IF; RETURN new; END $$;

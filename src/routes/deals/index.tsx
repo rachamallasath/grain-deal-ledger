@@ -11,7 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { q, n, type DealSummary } from "@/lib/db";
-import { fmtDate, kg, labelize } from "@/lib/format";
+import { quantityLabel } from "@/lib/measurement-units";
+import { fmtDate, labelize } from "@/lib/format";
 import { inRange, periodRange, type Period } from "@/lib/periods";
 import { exportToExcel } from "@/lib/export";
 
@@ -55,7 +56,7 @@ function Deals() {
   const exportRows = () => void exportToExcel<DealSummary>("deals", [
     { header: "Deal No", value: (d) => d.deal_no }, { header: "Date", value: (d) => fmtDate(d.deal_date) },
     { header: "Commodity", value: (d) => d.commodity_name }, { header: "Supplier", value: (d) => d.supplier_name }, { header: "Buyer", value: (d) => d.buyer_name },
-    { header: "Loaded kg", value: (d) => n(d.loaded_kg) }, { header: "Delivered kg", value: (d) => n(d.delivered_kg) },
+    { header: "Unit", value: (d) => d.quantity_unit }, { header: "Loaded quantity", value: (d) => n(d.loaded_quantity) }, { header: "Delivered quantity", value: (d) => n(d.delivered_quantity) },
     { header: "Purchase ₹", value: (d) => n(d.purchase_amount) }, { header: "Sales ₹", value: (d) => n(d.sales_amount) },
     { header: "Profit ₹", value: (d) => n(d.net_profit) }, { header: "Final?", value: (d) => (d.is_final ? "Actual" : "Estimate") },
     { header: "Status", value: (d) => labelize(d.status) }, { header: "Payment", value: (d) => labelize(d.payment_status) },
@@ -104,12 +105,12 @@ function Deals() {
                 <TableCell><Link to="/deals/$dealId" params={{ dealId: d.id ?? "" }} className="font-medium text-primary">{d.deal_no}</Link><div className="text-xs text-muted-foreground">{fmtDate(d.deal_date)}</div></TableCell>
                 <TableCell>{d.commodity_name}</TableCell>
                 <TableCell className="text-sm">{d.supplier_name}<div className="text-xs text-muted-foreground">→ {d.buyer_name}</div></TableCell>
-                <TableCell className="text-right tabular-nums">{kg(d.loaded_kg)}</TableCell>
-                <TableCell className="text-right tabular-nums">{kg(d.delivered_kg)}</TableCell>
+                <TableCell className="text-right tabular-nums">{quantityLabel(d.loaded_quantity, d.quantity_unit)}</TableCell>
+                <TableCell className="text-right tabular-nums">{quantityLabel(d.delivered_quantity, d.quantity_unit)}</TableCell>
                 <TableCell className="text-right"><Money v={d.purchase_amount} /></TableCell>
                 <TableCell className="text-right"><Money v={d.sales_amount} /></TableCell>
                 <TableCell className="text-right">
-                  {n(d.delivered_kg) > 0 ? <Money v={d.net_profit} signed /> : <span className="text-muted-foreground"><Money v={d.estimated_profit} /></span>}
+                  {n(d.delivered_quantity) > 0 ? <Money v={d.net_profit} signed /> : <span className="text-muted-foreground"><Money v={d.estimated_profit} /></span>}
                   <div className="text-[10px] text-muted-foreground">{d.is_final ? "Actual" : "Estimate"}</div>
                 </TableCell>
                 <TableCell><StatusBadge s={d.status} /></TableCell><TableCell><StatusBadge s={d.payment_status} /></TableCell>

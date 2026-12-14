@@ -16,6 +16,7 @@ import { missingRequired, paramKey, type ParamSide } from "@/lib/parameters";
 import { AgreedParamInputs } from "./deal-parameters";
 import { PartySelect } from "./party-select";
 import { Section } from "./ui-bits";
+import { fromStoredQuantity, toStoredQuantity, isWeightUnit, unitInfo } from "@/lib/measurement-units";
 
 type Deal = Database["public"]["Tables"]["deals"]["Row"];
 type Insert = Database["public"]["Tables"]["deals"]["Insert"];
@@ -44,6 +45,8 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
   const pr = equivalentRates(Number(f.purchase_rate) || 0, (f.purchase_rate_unit ?? "quintal") as RateUnit);
   const sr = equivalentRates(Number(f.selling_rate) || 0, (f.selling_rate_unit ?? "quintal") as RateUnit);
   const comm = commodities.data?.find((c) => c.id === f.commodity_id);
+  const quantityUnit = deal?.quantity_unit ?? comm?.quantity_unit ?? "quintal";
+  const weightBased = isWeightUnit(quantityUnit);
 
   async function save() {
     if (!f.commodity_id) { toast.error("Choose a commodity"); return; }
@@ -54,7 +57,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
     if (missing[0]) { toast.error(`Enter the agreed ${missing[0]}`); return; }
     setBusy(true);
     const { id: _id, deal_no: _n, created_at: _c, updated_at: _u, created_by: _b, ...payload } = f;
-    const clean = Object.fromEntries(Object.entries(payload).map(([k, v]) => [k, v === "" ? null : v])) as Insert;
+    const clean = { ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [k, v === "" ? null : v])), quantity_unit: quantityUnit } as Insert;
     const res = deal
       ? await supabase.from("deals").update(clean).eq("id", deal.id).select("id").single()
       : await supabase.from("deals").insert(clean).select("id").single();
@@ -80,12 +83,12 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
         <Label htmlFor={rk}>{side === "purchase" ? "Purchase rate *" : "Selling rate *"}</Label>
         <div className="flex gap-2">
           <Input id={rk} type="number" min={0} step="0.01" value={f[rk] ?? 0} onChange={(e) => set(rk, Number(e.target.value))} />
-          <Select value={f[uk] ?? "quintal"} onValueChange={(v) => set(uk, v as RateUnit)}>
+          {weightBased ? <Select value={f[uk] ?? "quintal"} onValueChange={(v) => set(uk, v as RateUnit)}>
             <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="quintal">₹ / Quintal</SelectItem><SelectItem value="mt">₹ / Metric Ton</SelectItem></SelectContent>
-          </Select>
+            <SelectContent><SelectItem value="kg">₹ / Kilogram</SelectItem><SelectItem value="quintal">₹ / Quintal</SelectItem><SelectItem value="mt">₹ / Metric Ton</SelectItem></SelectContent>
+          </Select> : <span className="self-center whitespace-nowrap text-sm text-muted-foreground">₹ / {unitInfo(quantityUnit).singular}</span>}
         </div>
-        <p className="text-xs text-muted-foreground">= {inr(eq.perQuintal)} / Qtl · {inr(eq.perMt)} / MT · {inr(eq.perKg)} / kg</p>
+        {weightBased && <p className="text-xs text-muted-foreground">= {inr(eq.perQuintal)} / Qtl · {inr(eq.perMt)} / MT · {inr(eq.perKg)} / kg</p>}
       </div>
     );
   };
@@ -114,12 +117,12 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1"><Label htmlFor="deal_date">Deal date *</Label><Input id="deal_date" type="date" value={f.deal_date ?? ""} onChange={(e) => set("deal_date", e.target.value)} /></div>
           <div className="space-y-1"><Label>Commodity *</Label>
-            <Select value={f.commodity_id || ""} onValueChange={(v) => set("commodity_id", v)}>
+            <Select value={f.commodity_id || ""} onValueChange={(v) => { const selectedUnit = commodities.data?.find((c) => c.id === v)?.quantity_unit ?? "quintal"; setF((p) => ({ ...p, commodity_id: v, ...(!deal && (selectedUnit === "kg" || selectedUnit === "quintal" || selectedUnit === "mt") ? { purchase_rate_unit: selectedUnit, selling_rate_unit: selectedUnit } : {}) })); }}>
               <SelectTrigger aria-label="Commodity"><SelectValue placeholder="Choose" /></SelectTrigger>
               <SelectContent>{(commodities.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
             </Select></div>
-          <div className="space-y-1"><Label htmlFor="exp_qty">Expected quantity (Quintal)</Label>
-            <Input id="exp_qty" type="number" min={0} step="0.01" value={f.expected_qty_kg != null ? Number(f.expected_qty_kg) / 100 : ""} onChange={(e) => set("expected_qty_kg", e.target.value === "" ? null : Number(e.target.value) * 100)} /></div>
+          <div className="space-y-1"><Label htmlFor="exp_qty">Expected quantity ({unitInfo(quantityUnit).short})</Label>
+            <Input id="exp_qty" type="number" min={0} step="0.001" value={weightBased ? (f.expected_qty_kg != null ? fromStoredQuantity(Number(f.expected_qty_kg), quantityUnit) : "") : (f.expected_quantity ?? "")} onChange={(e) => weightBased ? set("expected_qty_kg", e.target.value === "" ? null : toStoredQuantity(Number(e.target.value), quantityUnit)) : set("expected_quantity", e.target.value === "" ? null : Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Expected delivery date</Label><Input type="date" value={f.expected_delivery_date ?? ""} onChange={(e) => set("expected_delivery_date", e.target.value)} /></div>
           {deal && (
             <div className="space-y-1"><Label>Operational status</Label>

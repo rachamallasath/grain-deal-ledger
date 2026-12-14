@@ -5,13 +5,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { q, n, type DealSummary, type TruckSummary } from "@/lib/db";
 import { fmtDate, inr, kg } from "@/lib/format";
 import { Section } from "./ui-bits";
+import { isWeightUnit, unitInfo, quantityLabel } from "@/lib/measurement-units";
 
 type Expense = { id: string | null; side: string | null; paid_by: string | null; payer: string | null; category_name: string | null; description: string | null; expense_date: string | null; taxable: number | null; tax: number | null; total: number | null; payee_name: string | null };
 type Line = { label: string; detail?: string; amount: number };
 type Key = string;
 
-const unitWord = (u: string | null | undefined) => (u === "mt" ? "MT" : "Qtl");
-const perUnit = (u: string | null | undefined) => (u === "mt" ? 1000 : 100);
+const unitWord = (u: string | null | undefined) => unitInfo(u).short;
+const perUnit = (u: string | null | undefined) => unitInfo(u).scale;
 const who = (v: string | null | undefined) => (v === "supplier" ? "Seller" : v === "buyer" ? "Buyer" : "Us");
 
 /** Profit summary and receivables/payables where every row opens the items and working behind its figure. */
@@ -28,9 +29,11 @@ export function DealBreakdown({ d, trucks, expenses }: { d: DealSummary; trucks:
     amount: n(e.total),
   }));
   const weightLines = (side: "p" | "s"): Line[] => live.map((t) => {
-    const w = side === "p" ? n(t.supplier_net_kg) : n(t.buyer_net_kg);
+    const weightBased = isWeightUnit(d.quantity_unit);
+    const w = weightBased ? (side === "p" ? n(t.supplier_net_kg) : n(t.buyer_net_kg)) : (side === "p" ? n(t.supplier_quantity) : n(t.buyer_quantity));
     const rate = side === "p" ? n(d.purchase_rate) : n(d.selling_rate);
     const u = side === "p" ? d.purchase_rate_unit : d.selling_rate_unit;
+    if (!weightBased) return { label: `Truck ${t.vehicle_no ?? ""}`, detail: `${quantityLabel(w, d.quantity_unit)} × ${inr(rate)} / ${unitInfo(d.quantity_unit).singular}`, amount: w * rate };
     return { label: `Truck ${t.vehicle_no ?? ""}`, detail: w ? `${kg(w)} ÷ ${perUnit(u)} = ${(w / perUnit(u)).toLocaleString("en-IN")} ${unitWord(u)} × ${inr(rate)} / ${unitWord(u)}` : "weight not entered yet", amount: (w / perUnit(u)) * rate };
   });
   const freightLines = (filter: (t: TruckSummary) => boolean): Line[] => live.filter(filter).map((t) => {
@@ -71,8 +74,8 @@ export function DealBreakdown({ d, trucks, expenses }: { d: DealSummary; trucks:
   });
 
   const items: Record<Key, { title: string; total: number; lines: Line[]; note?: string }> = {
-    Sales: { title: "Sales", total: n(d.sales_amount), lines: weightLines("s"), note: "Buyer's net (unloaded) weight × sale rate." },
-    Purchase: { title: "Purchase", total: -n(d.purchase_amount), lines: weightLines("p").map((l) => ({ ...l, amount: -l.amount })), note: "Seller's net (loaded) weight × purchase rate." },
+    Sales: { title: "Sales", total: n(d.sales_amount), lines: weightLines("s"), note: "Buyer's net (unloaded) quantity × sale rate." },
+    Purchase: { title: "Purchase", total: -n(d.purchase_amount), lines: weightLines("p").map((l) => ({ ...l, amount: -l.amount })), note: "Seller's net (loaded) quantity × purchase rate." },
     "Our loading expenses": { title: "Our loading expenses", total: -n(d.loading_exp), lines: expLines(ours("supplier")).map((l) => ({ ...l, amount: -l.amount })) },
     "Our unloading expenses": { title: "Our unloading expenses", total: -n(d.unloading_exp), lines: expLines(ours("buyer")).map((l) => ({ ...l, amount: -l.amount })) },
     "Our transport charges": { title: "Our transport charges", total: -n(d.transport_exp), lines: [...freightLines((t) => t.paid_by === "us"), ...expLines(ours("transport"))].map((l) => ({ ...l, amount: -l.amount })) },

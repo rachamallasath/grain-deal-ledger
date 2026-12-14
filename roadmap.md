@@ -25,3 +25,10 @@
 - [x] Verify allocation handlers, cancellation, ledger balance, atomic rollback and dual-role transporters
 - [ ] Click through other-party payment allocations in the signed-in preview — waits for an authorized session (temporary test-account creation was declined)
 - [x] Clicking a listed deal expands minimal product, rate, total, date and counterpart information (handler-tested; signed-in visual check waits for authorization)
+- [ ] Commodity measuring units in Settings, including pieces, bags and litres
+- [ ] Unit-aware purchase/sale quantities and pricing without treating counts or volume as kilograms
+- [ ] Expanded parameter-unit suggestions with custom units
+- [ ] Verify unit conversion and non-weight deal accounting
+- [ ] Automatically default purchase and sale price units from the commodity, including cloth priced per metre
+- [ ] Broad unit choices including length, area, volume and custom commodity/parameter units
+- [ ] Show the selected product unit consistently in quantities, prices, Dashboard, reports and exports

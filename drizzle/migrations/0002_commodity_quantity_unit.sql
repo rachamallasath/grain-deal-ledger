@@ -1,0 +1,1 @@
+ALTER TABLE public.commodities ADD COLUMN quantity_unit text NOT NULL DEFAULT 'quintal' CHECK (quantity_unit IN ('kg','quintal','mt')); COMMENT ON COLUMN public.commodities.quantity_unit IS 'Preferred measuring unit for quantity inputs; stored deal and truck weights remain kilograms and rate units remain independent.';

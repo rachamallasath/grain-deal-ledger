@@ -6,7 +6,8 @@ import { AppShell } from "@/components/crm/app-shell";
 import { Empty, Money, Section, StatCard, StatusBadge } from "@/components/crm/ui-bits";
 import { PeriodFilter } from "@/components/crm/period-filter";
 import { q, n } from "@/lib/db";
-import { fmtDate, inr, labelize, mt, qtl } from "@/lib/format";
+import { quantityLabel } from "@/lib/measurement-units";
+import { fmtDate, inr, labelize } from "@/lib/format";
 import { inRange, periodRange, type Period } from "@/lib/periods";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -41,13 +42,19 @@ function Dashboard() {
     return [...m.entries()].sort().map(([k, v]) => ({ month: `${k.slice(5)}-${k.slice(0, 4)}`, profit: Math.round(v) }));
   }, [d]);
   const byCommodity = useMemo(() => {
-    const m = new Map<string, { qty: number; sales: number; profit: number; deals: number }>();
+    const m = new Map<string, { name: string; unit: string; qty: number; sales: number; profit: number; deals: number }>();
     for (const x of d) {
-      const k = x.commodity_name ?? "—"; const e = m.get(k) ?? { qty: 0, sales: 0, profit: 0, deals: 0 };
-      e.qty += n(x.delivered_kg); e.sales += n(x.sales_amount); e.profit += n(x.net_profit); e.deals += 1; m.set(k, e);
+      const k = `${x.commodity_name ?? "—"}|${x.quantity_unit ?? "quintal"}`; const e = m.get(k) ?? { name: x.commodity_name ?? "—", unit: x.quantity_unit ?? "quintal", qty: 0, sales: 0, profit: 0, deals: 0 };
+      e.qty += n(x.delivered_quantity); e.sales += n(x.sales_amount); e.profit += n(x.net_profit); e.deals += 1; m.set(k, e);
     }
     return [...m.entries()];
   }, [d]);
+
+  const quantitySummary = (side: "loaded" | "delivered") => {
+    const totals = new Map<string, number>();
+    for (const x of d) { const unit = x.quantity_unit ?? "quintal"; totals.set(unit, (totals.get(unit) ?? 0) + n(side === "loaded" ? x.loaded_quantity : x.delivered_quantity)); }
+    return [...totals].map(([unit, value]) => quantityLabel(value, unit)).join(" · ") || "0";
+  };
 
   const supplierPending = (deals.data ?? []).filter((x) => n(x.supplier_balance) > 0 && x.status !== "cancelled");
   const buyerPending = (deals.data ?? []).filter((x) => n(x.buyer_balance) > 0 && x.status !== "cancelled");
@@ -73,9 +80,9 @@ function Dashboard() {
         <StatCard label="Total Deals" value={d.length} />
         <StatCard label="Purchase Value" value={inr(sum((x) => n(x.purchase_amount)))} />
         <StatCard label="Sales Value" value={inr(sum((x) => n(x.sales_amount)))} />
-        <StatCard label="Accrued Deal Profit" value={inr(sum((x) => n(x.net_profit)))} tone={sum((x) => n(x.net_profit)) >= 0 ? "good" : "bad"} hint="All active deals, on weights recorded so far" />
-        <StatCard label="Qty Purchased" value={qtl(sum((x) => n(x.loaded_kg)))} hint={mt(sum((x) => n(x.loaded_kg)))} />
-        <StatCard label="Qty Sold" value={qtl(sum((x) => n(x.delivered_kg)))} hint={mt(sum((x) => n(x.delivered_kg)))} />
+        <StatCard label="Accrued Deal Profit" value={inr(sum((x) => n(x.net_profit)))} tone={sum((x) => n(x.net_profit)) >= 0 ? "good" : "bad"} hint="All active deals, on quantities recorded so far" />
+        <StatCard label="Qty Purchased" value={quantitySummary("loaded")} hint="Quantities grouped by measuring unit" />
+        <StatCard label="Qty Sold" value={quantitySummary("delivered")} hint="Quantities grouped by measuring unit" />
         <StatCard label="Realized Profit" value={inr(realized.reduce((a, x) => a + n(x.net_profit), 0))} tone="good" hint={`${realized.length} fully delivered deals`} />
         <StatCard label="Cash & Bank" value={inr((cash.data ?? []).reduce((a, x) => a + n(x.balance), 0))} />
         <StatCard label="Total Receivables" value={inr(receivables)} tone="good" hint="All parties, today" />
@@ -95,7 +102,7 @@ function Dashboard() {
           {byCommodity.length === 0 ? <Empty>No deals in this period.</Empty> : (
             <Table><TableHeader><TableRow><TableHead>Commodity</TableHead><TableHead className="text-right">Deals</TableHead><TableHead className="text-right">Sold</TableHead><TableHead className="text-right">Sales</TableHead><TableHead className="text-right">Profit</TableHead></TableRow></TableHeader>
               <TableBody>{byCommodity.map(([k, v]) => (
-                <TableRow key={k}><TableCell>{k}</TableCell><TableCell className="text-right">{v.deals}</TableCell><TableCell className="text-right">{qtl(v.qty)}</TableCell><TableCell className="text-right"><Money v={v.sales} /></TableCell><TableCell className="text-right"><Money v={v.profit} signed /></TableCell></TableRow>
+                <TableRow key={k}><TableCell>{v.name}</TableCell><TableCell className="text-right">{v.deals}</TableCell><TableCell className="text-right">{quantityLabel(v.qty,v.unit)}</TableCell><TableCell className="text-right"><Money v={v.sales} /></TableCell><TableCell className="text-right"><Money v={v.profit} signed /></TableCell></TableRow>
               ))}</TableBody></Table>
           )}
         </Section>

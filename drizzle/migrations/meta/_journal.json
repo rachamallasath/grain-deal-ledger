@@ -15,6 +15,41 @@
       "when": 1797264135406,
       "tag": "0001_freight_settlement_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797264650878,
+      "tag": "0002_commodity_quantity_unit",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797264816437,
+      "tag": "0003_generic_commodity_quantities",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797265007633,
+      "tag": "0004_metre_and_kilogram_pricing",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797265100111,
+      "tag": "0005_custom_commodity_units",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797265177208,
+      "tag": "0006_kilogram_freight_rate",
+      "breakpoints": true
     }
   ]
 }

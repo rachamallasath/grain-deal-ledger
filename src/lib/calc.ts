@@ -1,8 +1,8 @@
-export type RateUnit = "quintal" | "mt";
+export type RateUnit = "quintal" | "mt" | "kg";
 
 /** 1 Quintal = 100 kg, 1 Metric Ton = 1000 kg. All weights are kg internally. */
 export function ratePerKg(rate: number, unit: RateUnit): number {
-  return rate / (unit === "quintal" ? 100 : 1000);
+  return rate / (unit === "quintal" ? 100 : unit === "mt" ? 1000 : 1);
 }
 export function equivalentRates(rate: number, unit: RateUnit) {
   const perKg = ratePerKg(rate, unit);
