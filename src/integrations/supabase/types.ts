@@ -2059,6 +2059,7 @@ export type Database = {
       }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       next_number: { Args: { _d: string; _prefix: string }; Returns: string }
+      party_word: { Args: { _v: string }; Returns: string }
       rate_per_kg: {
         Args: { _rate: number; _unit: Database["public"]["Enums"]["rate_unit"] }
         Returns: number
