@@ -203,6 +203,45 @@ export type Database = {
         }
         Relationships: []
       }
+      commodity_parameters: {
+        Row: {
+          active: boolean
+          commodity_id: string
+          created_at: string
+          id: string
+          name: string
+          required: boolean
+          unit: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          commodity_id: string
+          created_at?: string
+          id?: string
+          name: string
+          required?: boolean
+          unit?: string | null
+        }
+        Update: {
+          active?: boolean
+          commodity_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          required?: boolean
+          unit?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commodity_parameters_commodity_id_fkey"
+            columns: ["commodity_id"]
+            isOneToOne: false
+            referencedRelation: "commodities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deal_expenses: {
         Row: {
           amount: number
@@ -299,6 +338,59 @@ export type Database = {
             columns: ["payee_party_id"]
             isOneToOne: false
             referencedRelation: "party_balances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_parameters: {
+        Row: {
+          actual_value: string | null
+          agreed_value: string | null
+          deal_id: string
+          id: string
+          parameter_id: string
+          side: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_value?: string | null
+          agreed_value?: string | null
+          deal_id: string
+          id?: string
+          parameter_id: string
+          side: string
+          updated_at?: string
+        }
+        Update: {
+          actual_value?: string | null
+          agreed_value?: string | null
+          deal_id?: string
+          id?: string
+          parameter_id?: string
+          side?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_parameters_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_parameters_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_parameters_parameter_id_fkey"
+            columns: ["parameter_id"]
+            isOneToOne: false
+            referencedRelation: "commodity_parameters"
             referencedColumns: ["id"]
           },
         ]

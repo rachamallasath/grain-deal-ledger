@@ -15,6 +15,13 @@
       "when": 1797260212854,
       "tag": "0001_party_settlements",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797262188486,
+      "tag": "0002_commodity_parameters",
+      "breakpoints": true
     }
   ]
 }

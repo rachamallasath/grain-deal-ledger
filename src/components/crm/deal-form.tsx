@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { q } from "@/lib/db";
 import { equivalentRates, type RateUnit } from "@/lib/calc";
 import { inr, today } from "@/lib/format";
+import { missingRequired, paramKey, type ParamSide } from "@/lib/parameters";
+import { AgreedParamInputs } from "./deal-parameters";
 import { PartySelect } from "./party-select";
 import { Section } from "./ui-bits";
 
@@ -26,6 +28,18 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
     selling_rate: 0, selling_rate_unit: "quintal", status: "confirmed", p_gst_pct: 0, s_gst_pct: 0,
   });
   const [busy, setBusy] = useState(false);
+  const paramDefs = useQuery(q.commodityParams());
+  const savedParams = useQuery({ ...q.dealParams(deal?.id ?? ""), enabled: !!deal });
+  const [pv, setPv] = useState<Record<string, string>>({});
+  const [pvLoaded, setPvLoaded] = useState(false);
+  useEffect(() => {
+    if (pvLoaded || !savedParams.data) return;
+    const next: Record<string, string> = {};
+    for (const r of savedParams.data) next[paramKey(r.side as ParamSide, r.parameter_id)] = r.agreed_value ?? "";
+    setPv(next); setPvLoaded(true);
+  }, [savedParams.data, pvLoaded]);
+  const defs = (paramDefs.data ?? []).filter((d) => d.active && d.commodity_id === f.commodity_id);
+  const setParam = (key: string, v: string) => setPv((p) => ({ ...p, [key]: v }));
   const set = <K extends keyof Insert>(k: K, v: Insert[K]) => setF((p) => ({ ...p, [k]: v }));
   const pr = equivalentRates(Number(f.purchase_rate) || 0, (f.purchase_rate_unit ?? "quintal") as RateUnit);
   const sr = equivalentRates(Number(f.selling_rate) || 0, (f.selling_rate_unit ?? "quintal") as RateUnit);
@@ -36,14 +50,23 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
     if (!f.supplier_id) { toast.error("Choose a supplier"); return; }
     if (!f.buyer_id) { toast.error("Choose a buyer"); return; }
     if (!(Number(f.purchase_rate) > 0) || !(Number(f.selling_rate) > 0)) { toast.error("Enter purchase and selling rates"); return; }
+    const missing = missingRequired(defs, pv);
+    if (missing[0]) { toast.error(`Enter the agreed ${missing[0]}`); return; }
     setBusy(true);
     const { id: _id, deal_no: _n, created_at: _c, updated_at: _u, created_by: _b, ...payload } = f;
     const clean = Object.fromEntries(Object.entries(payload).map(([k, v]) => [k, v === "" ? null : v])) as Insert;
     const res = deal
       ? await supabase.from("deals").update(clean).eq("id", deal.id).select("id").single()
       : await supabase.from("deals").insert(clean).select("id").single();
+    if (res.error || !res.data) { setBusy(false); toast.error(res.error?.message ?? "Could not save deal"); return; }
+    if (defs.length > 0) {
+      const dealId = res.data.id;
+      const rows = defs.flatMap((d) => (["supplier", "buyer"] as const).map((side) => ({
+        deal_id: dealId, parameter_id: d.id, side, agreed_value: (pv[paramKey(side, d.id)] ?? "").trim() || null })));
+      const saved = await supabase.from("deal_parameters").upsert(rows, { onConflict: "deal_id,parameter_id,side" });
+      if (saved.error) toast.error(`Deal saved, but the parameters were not: ${saved.error.message}`);
+    }
     setBusy(false);
-    if (res.error || !res.data) { toast.error(res.error?.message ?? "Could not save deal"); return; }
     toast.success(deal ? "Deal updated" : "Deal created");
     onSaved(res.data.id);
   }
@@ -120,6 +143,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
               <div className="space-y-1"><Label>Purchase date</Label><Input type="date" value={f.purchase_date ?? ""} onChange={(e) => set("purchase_date", e.target.value)} /></div>
               <div className="space-y-1 sm:col-span-2"><Label>Payment terms</Label><Input value={f.supplier_payment_terms ?? ""} onChange={(e) => set("supplier_payment_terms", e.target.value)} placeholder="e.g. 50% advance, balance on loading" /></div>
             </div>
+            <AgreedParamInputs defs={defs} side="supplier" values={pv} onChange={setParam} />
             <GstBlock p="p" />
           </div>
         </Section>
@@ -132,6 +156,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
               <div className="space-y-1"><Label>Delivery date</Label><Input type="date" value={f.delivery_date ?? ""} onChange={(e) => set("delivery_date", e.target.value)} /></div>
               <div className="space-y-1 sm:col-span-2"><Label>Payment terms</Label><Input value={f.buyer_payment_terms ?? ""} onChange={(e) => set("buyer_payment_terms", e.target.value)} placeholder="e.g. 15 days after delivery" /></div>
             </div>
+            <AgreedParamInputs defs={defs} side="buyer" values={pv} onChange={setParam} />
             <GstBlock p="s" />
           </div>
         </Section>

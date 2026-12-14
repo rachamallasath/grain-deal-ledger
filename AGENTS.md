@@ -37,3 +37,4 @@ use the editor.
 - A remixed backend lacks the signup trigger on `auth.users` and the starting rows (commodities, system accounts, expense categories); `drizzle/migrations/0000_*` restores them.
 - A payment made by one party to another on our behalf is a `party_settlements` row posted through `create_settlement` (no cash account); when it links two different deals it posts one entry per deal through the `SETTLE` clearing account so each deal ledger shows only its own side.
 - `psql` in the sandbox cannot execute the posting functions; rollback-only checks in `db/tests` that call them must run through a signed-in session or the SQL data tool.
+- Commodity parameters (`commodity_parameters`) and expense categories are removed by deleting when unused and by setting `active = false` when records reference them, so past deals and expenses keep their values.

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/crm/app-shell";
 import { Section } from "@/components/crm/ui-bits";
@@ -28,6 +28,9 @@ function SettingsBody() {
   const accounts = useQuery(q.accountBalances());
   const commodities = useQuery(q.commodities());
   const categories = useQuery(q.categories());
+  const params = useQuery(q.commodityParams());
+  const [openCom, setOpenCom] = useState<string | null>(null);
+  const [par, setPar] = useState({ name: "", unit: "", required: false });
   const users = useQuery(q.users());
   const deals = useQuery(q.deals());
   const parties = useQuery(q.parties());
@@ -73,7 +76,34 @@ function SettingsBody() {
   }
   async function addCategory() {
     if (!cat.trim()) { toast.error("Enter a category name"); return; }
-    if (await run(supabase.from("expense_categories").insert({ name: cat.trim() }), "Category added")) setCat("");
+    const name = cat.trim();
+    const hidden = (categories.data ?? []).find((c) => !c.active && c.name.toLowerCase() === name.toLowerCase());
+    const res = hidden ? supabase.from("expense_categories").update({ active: true }).eq("id", hidden.id) : supabase.from("expense_categories").insert({ name });
+    if (await run(res, "Category added")) setCat("");
+  }
+  async function removeCategory(id: string, name: string) {
+    if (!window.confirm(`Remove the expense category "${name}"?`)) return;
+    const del = await supabase.from("expense_categories").delete().eq("id", id).select("id");
+    if (!del.error && del.data.length > 0) { toast.success("Category removed"); void qc.invalidateQueries(); return; }
+    await run(supabase.from("expense_categories").update({ active: false }).eq("id", id), "Category removed from the list; expenses already recorded keep it");
+  }
+  async function addParam(commodityId: string) {
+    const name = par.name.trim();
+    if (!name) { toast.error("Enter a parameter name"); return; }
+    const hidden = (params.data ?? []).find((p) => p.commodity_id === commodityId && !p.active && p.name.trim().toLowerCase() === name.toLowerCase());
+    const res = hidden
+      ? supabase.from("commodity_parameters").update({ active: true, unit: par.unit.trim() || null, required: par.required }).eq("id", hidden.id)
+      : supabase.from("commodity_parameters").insert({ commodity_id: commodityId, name, unit: par.unit.trim() || null, required: par.required });
+    if (await run(res, "Parameter added")) setPar({ name: "", unit: "", required: false });
+  }
+  async function removeParam(id: string, name: string) {
+    if (!window.confirm(`Remove the parameter "${name}"?`)) return;
+    const used = await supabase.from("deal_parameters").select("id", { count: "exact", head: true }).eq("parameter_id", id);
+    if (!used.error && (used.count ?? 0) === 0) {
+      const del = await supabase.from("commodity_parameters").delete().eq("id", id).select("id");
+      if (!del.error && del.data.length > 0) { toast.success("Parameter removed"); void qc.invalidateQueries(); return; }
+    }
+    await run(supabase.from("commodity_parameters").update({ active: false }).eq("id", id), "Parameter removed; deals that already use it keep their values");
   }
   const money = (accounts.data ?? []).filter((a) => a.kind === "cash" || a.kind === "bank" || a.kind === "financial");
 
@@ -102,9 +132,34 @@ function SettingsBody() {
 
       <Section title="Commodities">
         <ul className="divide-y text-sm">{(commodities.data ?? []).map((c) => (
-          <li key={c.id} className="flex items-center gap-2 py-2"><span className="flex-1 font-medium">{c.name}</span><span className="text-xs text-muted-foreground">{c.hsn_code ? `HSN ${c.hsn_code}` : ""}</span>
-            <Switch checked={c.active} aria-label={`${c.name} active`} onCheckedChange={(v) => void run(supabase.from("commodities").update({ active: v }).eq("id", c.id), v ? "Commodity enabled" : "Commodity disabled")} /></li>
+          <li key={c.id} className="py-2">
+            <div className="flex items-center gap-2"><span className="flex-1 font-medium">{c.name}</span><span className="text-xs text-muted-foreground">{c.hsn_code ? `HSN ${c.hsn_code}` : ""}</span>
+              <Button size="sm" variant="ghost" aria-expanded={openCom === c.id} onClick={() => { setOpenCom(openCom === c.id ? null : c.id); setPar({ name: "", unit: "", required: false }); }}>
+                Parameters ({(params.data ?? []).filter((p) => p.commodity_id === c.id && p.active).length})</Button>
+              <Switch checked={c.active} aria-label={`${c.name} active`} onCheckedChange={(v) => void run(supabase.from("commodities").update({ active: v }).eq("id", c.id), v ? "Commodity enabled" : "Commodity disabled")} /></div>
+            {openCom === c.id && (
+              <div className="mt-2 space-y-2 rounded-md border bg-muted/30 p-2">
+                {(params.data ?? []).filter((p) => p.commodity_id === c.id && p.active).map((p) => (
+                  <div key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
+                    <span className="min-w-0 truncate">{p.name}{p.unit ? <span className="text-muted-foreground"> ({p.unit})</span> : null}</span>
+                    <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><Switch checked={p.required} aria-label={`${p.name} compulsory`}
+                      onCheckedChange={(v) => void run(supabase.from("commodity_parameters").update({ required: v }).eq("id", p.id), v ? "Parameter is now compulsory" : "Parameter is now optional")} />Compulsory</label>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Remove parameter ${p.name}`} onClick={() => void removeParam(p.id, p.name)}><X className="h-4 w-4" /></Button>
+                  </div>
+                ))}
+                {(params.data ?? []).filter((p) => p.commodity_id === c.id && p.active).length === 0 && <p className="text-xs text-muted-foreground">No parameters. Deals in {c.name} will not ask for any.</p>}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input className="h-9 min-w-0 flex-1" placeholder="Parameter name" value={par.name} onChange={(e) => setPar({ ...par, name: e.target.value })} aria-label="New parameter name" />
+                  <Input className="h-9 w-24" placeholder="Unit" list="param-units" value={par.unit} onChange={(e) => setPar({ ...par, unit: e.target.value })} aria-label="New parameter unit" />
+                  <label className="flex items-center gap-1.5 text-xs"><Switch checked={par.required} onCheckedChange={(v) => setPar({ ...par, required: v })} aria-label="New parameter compulsory" />Compulsory</label>
+                  <Button size="sm" variant="outline" onClick={() => void addParam(c.id)}>Add parameter</Button>
+                </div>
+              </div>
+            )}
+          </li>
         ))}</ul>
+        <datalist id="param-units"><option value="%" /><option value="mm" /><option value="kg" /><option value="g" /><option value="ppm" /><option value="count" /></datalist>
+        <p className="mt-2 text-xs text-muted-foreground">Parameters are optional. Add them to a commodity only if you want deals to record them.</p>
         <div className="mt-3 flex gap-2">
           <Input placeholder="New commodity" value={com.name} onChange={(e) => setCom({ ...com, name: e.target.value })} aria-label="New commodity" />
           <Input className="w-32" placeholder="HSN code" value={com.hsn} onChange={(e) => setCom({ ...com, hsn: e.target.value })} aria-label="HSN code" />
@@ -113,7 +168,10 @@ function SettingsBody() {
       </Section>
 
       <Section title="Expense categories">
-        <div className="flex flex-wrap gap-1.5">{(categories.data ?? []).map((c) => <Badge key={c.id} variant="secondary">{c.name}</Badge>)}</div>
+        <div className="flex flex-wrap gap-1.5">{(categories.data ?? []).filter((c) => c.active).map((c) => (
+          <Badge key={c.id} variant="secondary" className="gap-1 pr-1">{c.name}
+            <button type="button" className="rounded-sm p-0.5 hover:bg-foreground/10" aria-label={`Remove category ${c.name}`} onClick={() => void removeCategory(c.id, c.name)}><X className="h-3 w-3" /></button></Badge>
+        ))}</div>
         <div className="mt-3 flex gap-2">
           <Input placeholder="New expense category" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="New expense category" />
           <Button variant="outline" onClick={() => void addCategory()}>Add</Button>

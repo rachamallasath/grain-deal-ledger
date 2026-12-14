@@ -15,6 +15,7 @@ import { AdjustmentsList } from "@/components/crm/adjustment-form";
 import { WeightDialog, type WeighMode, type WeighTruck } from "@/components/crm/weight-dialog";
 import { DocumentsPanel } from "@/components/crm/documents-panel";
 import { SettlementsList } from "@/components/crm/settlement-form";
+import { DealParametersPanel } from "@/components/crm/deal-parameters";
 import { DealBreakdown } from "@/components/crm/deal-breakdown";
 import { LedgerTable } from "@/components/crm/ledger-table";
 import { Empty, Field, Money, Section, StatCard, StatusBadge } from "@/components/crm/ui-bits";
@@ -170,6 +171,7 @@ function DealBody() {
 
         <TabsContent value="supplier" forceMount className="deal-print-tab space-y-4">
           <PartySide d={d} side="supplier" locked={locked} onRateSaved={refresh} onPay={() => pay({ type: "supplier_payment", partyId: d.supplier_id ?? "", dealId, amount: Math.max(n(d.supplier_balance), 0) })} />
+          <DealParametersPanel dealId={dealId} commodityId={d.commodity_id ?? ""} side="supplier" locked={locked} />
           <Section title="Loading weights (purchase)" actions={!locked && <Button size="sm" variant="outline" onClick={() => void nav({ to: ".", search: { tab: "transport" }, replace: true })}><Plus className="h-4 w-4" />Add truck</Button>}>
             {tr.length === 0 ? <Empty>Add a truck in the Transportation tab, then enter its loading weight here.</Empty> : (
               <div className="overflow-x-auto"><Table>
@@ -188,6 +190,7 @@ function DealBody() {
 
         <TabsContent value="buyer" forceMount className="deal-print-tab space-y-4">
           <PartySide d={d} side="buyer" locked={locked} onRateSaved={refresh} onPay={() => pay({ type: "buyer_receipt", partyId: d.buyer_id ?? "", dealId, amount: Math.max(n(d.buyer_balance), 0) })} />
+          <DealParametersPanel dealId={dealId} commodityId={d.commodity_id ?? ""} side="buyer" locked={locked} />
           <Section title="Unloading weights (sale)" actions={!locked && <Button size="sm" variant="outline" onClick={() => void nav({ to: ".", search: { tab: "transport" }, replace: true })}><Plus className="h-4 w-4" />Add truck</Button>}>
             {tr.length === 0 ? <Empty>Add a truck in the Transportation tab, then enter its unloading weight here.</Empty> : (
               <div className="overflow-x-auto"><Table>

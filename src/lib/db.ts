@@ -59,6 +59,10 @@ export const q = {
     must(await supabase.from("account_transactions").select("*").order("txn_date")) }),
   commodities: () => queryOptions({ queryKey: ["commodities"], queryFn: async () =>
     must(await supabase.from("commodities").select("*").order("name")) }),
+  commodityParams: () => queryOptions({ queryKey: ["commodity-params"], queryFn: async () =>
+    must(await supabase.from("commodity_parameters").select("*").order("name")) }),
+  dealParams: (dealId: string) => queryOptions({ queryKey: ["deal-params", dealId], queryFn: async () =>
+    must(await supabase.from("deal_parameters").select("*").eq("deal_id", dealId)) }),
   categories: () => queryOptions({ queryKey: ["categories"], queryFn: async () =>
     must(await supabase.from("expense_categories").select("*").order("name")) }),
   documents: (filter: { deal_id?: string; party_id?: string; payment_id?: string; expense_id?: string }) => queryOptions({
