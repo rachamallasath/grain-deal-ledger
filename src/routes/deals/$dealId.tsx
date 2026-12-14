@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { Paperclip, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/crm/app-shell";
@@ -52,6 +52,7 @@ function DealBody() {
   const [expSide, setExpSide] = useState<Side>("supplier");
   const [expEdit, setExpEdit] = useState<ExpenseRow | null>(null);
   const [payOpen, setPayOpen] = useState(false);
+  const [proof, setProof] = useState<{ title: string; link: { expense_id: string; deal_id: string } } | null>(null);
   const [weigh, setWeigh] = useState<{ mode: WeighMode; truck: WeighTruck } | null>(null);
   const [preset, setPreset] = useState<PaymentPreset>({});
   const raw = useQuery({
@@ -107,7 +108,7 @@ function DealBody() {
                 <TableCell>{e.payee_name ?? "—"}</TableCell><TableCell>{e.description}</TableCell>
                 <TableCell className="text-right tabular-nums">{inr(e.taxable)}</TableCell><TableCell className="text-right tabular-nums">{inr(e.tax)}</TableCell>
                 <TableCell className="text-right tabular-nums">{inr(e.total)}</TableCell>
-                <TableCell className="no-print whitespace-nowrap text-right">{!locked && e.id && <>
+                <TableCell className="no-print whitespace-nowrap text-right">{e.id && <Button size="sm" variant="ghost" onClick={() => setProof({ title: `Proof · ${e.category_name ?? "Expense"} ${inr(e.total)}`, link: { expense_id: e.id ?? "", deal_id: dealId } })}><Paperclip className="h-4 w-4" />Proof</Button>}{!locked && e.id && <>
                   <Button size="icon" variant="ghost" aria-label="Edit expense" onClick={() => void editExpense(e.id ?? "")}><Pencil className="h-4 w-4" /></Button>
                   <Button size="icon" variant="ghost" aria-label="Remove expense" onClick={() => void removeRow("deal_expenses", e.id ?? "", "expense")}><Trash2 className="h-4 w-4" /></Button>
                 </>}</TableCell>
@@ -250,6 +251,12 @@ function DealBody() {
       </Dialog>
       <TruckDialog open={truckOpen} onOpenChange={setTruckOpen} dealId={dealId} truck={truckEdit} onSaved={refresh} />
       <ExpenseDialog open={expOpen} onOpenChange={setExpOpen} dealId={dealId} side={expSide} expense={expEdit} onSaved={refresh} />
+      <Dialog open={!!proof} onOpenChange={(o) => { if (!o) setProof(null); }}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader><DialogTitle>{proof?.title}</DialogTitle></DialogHeader>
+          {proof && <DocumentsPanel link={proof.link} />}
+        </DialogContent>
+      </Dialog>
       <WeightDialog open={!!weigh} onOpenChange={(o) => { if (!o) setWeigh(null); }} mode={weigh?.mode ?? "loading"} truck={weigh?.truck ?? null} onSaved={refresh} />
       <PaymentDialog open={payOpen} onOpenChange={setPayOpen} preset={preset} />
     </div>

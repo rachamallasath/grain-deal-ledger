@@ -96,7 +96,7 @@ function PaymentsBody() {
               <TableCell className={`text-right tabular-nums ${x.status === "cancelled" ? "line-through" : IN_TYPES.includes(x.payment_type ?? "") ? "text-success" : "text-loss"}`}>{inr(x.amount)}</TableCell>
               <TableCell className="text-right tabular-nums">{n(x.unallocated) > 0.005 ? inr(x.unallocated) : "—"}</TableCell>
               <TableCell><StatusBadge s={x.status} /></TableCell>
-              <TableCell><div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => setSelected(x)}>Details</Button>{x.status !== "cancelled" && x.id && <Button size="sm" variant="ghost" className="text-loss" onClick={() => setCancelId(x.id)}>Cancel</Button>}</div></TableCell>
+              <TableCell><div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => setSelected(x)}>Details / proof</Button>{x.status !== "cancelled" && x.id && <Button size="sm" variant="ghost" className="text-loss" onClick={() => setCancelId(x.id)}>Cancel</Button>}</div></TableCell>
             </TableRow>
           ))}</TableBody>
         </Table></div>

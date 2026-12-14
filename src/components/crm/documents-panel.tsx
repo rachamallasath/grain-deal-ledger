@@ -11,7 +11,7 @@ import { Empty, Section } from "./ui-bits";
 
 const TYPES = ["purchase_bill", "sales_bill", "lr_bilty", "weighbridge_slip", "transport_bill", "payment_receipt", "other"];
 
-export function DocumentsPanel({ link, trucks }: { link: { deal_id?: string; party_id?: string; payment_id?: string }; trucks?: { id: string | null; vehicle_no: string | null }[] }) {
+export function DocumentsPanel({ link, trucks }: { link: { deal_id?: string; party_id?: string; payment_id?: string; expense_id?: string }; trucks?: { id: string | null; vehicle_no: string | null }[] }) {
   const qc = useQueryClient();
   const docs = useQuery(q.documents(link));
   const [type, setType] = useState("other");
@@ -21,7 +21,7 @@ export function DocumentsPanel({ link, trucks }: { link: { deal_id?: string; par
 
   async function upload(file: File) {
     setBusy(true);
-    const path = `${link.deal_id ?? link.party_id ?? link.payment_id}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]/g, "_")}`;
+    const path = `${link.deal_id ?? link.party_id ?? link.payment_id ?? link.expense_id}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]/g, "_")}`;
     const up = await supabase.storage.from("documents").upload(path, file);
     if (up.error) { setBusy(false); { toast.error(up.error.message); return; } }
     const ins = await supabase.from("documents").insert({ ...link, truck_id: truck === "none" ? null : truck, doc_type: type, file_path: path, file_name: file.name });

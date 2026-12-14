@@ -59,12 +59,13 @@ export const q = {
     must(await supabase.from("commodities").select("*").order("name")) }),
   categories: () => queryOptions({ queryKey: ["categories"], queryFn: async () =>
     must(await supabase.from("expense_categories").select("*").order("name")) }),
-  documents: (filter: { deal_id?: string; party_id?: string; payment_id?: string }) => queryOptions({
+  documents: (filter: { deal_id?: string; party_id?: string; payment_id?: string; expense_id?: string }) => queryOptions({
     queryKey: ["documents", filter], queryFn: async () => {
       let qb = supabase.from("documents").select("*").order("created_at", { ascending: false });
       if (filter.deal_id) qb = qb.eq("deal_id", filter.deal_id);
       if (filter.party_id) qb = qb.eq("party_id", filter.party_id);
       if (filter.payment_id) qb = qb.eq("payment_id", filter.payment_id);
+      if (filter.expense_id) qb = qb.eq("expense_id", filter.expense_id);
       return must(await qb);
     } }),
   adjustments: (filter: { deal_id?: string; party_id?: string }) => queryOptions({
