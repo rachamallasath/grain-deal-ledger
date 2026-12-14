@@ -78,7 +78,6 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
           <div className="space-y-1"><Label htmlFor="freight">Agreed freight price per {unitLabel} (₹)</Label>
             <Input id="freight" type="number" min={0} step="0.01" value={f.freight_rate ?? 0} onChange={(e) => set("freight_rate", Number(e.target.value))} />
           </div>
-          </div>
           <p className="text-xs text-muted-foreground sm:col-span-2">Freight is worked out from the unloaded weight entered in the Buyer tab. Freight for this truck: {inr(freight)}.</p>
           <p className="text-xs text-muted-foreground sm:col-span-2">{f.paid_by === "supplier" ? "Deducted from the supplier payment; not charged to our profit." : f.paid_by === "buyer" ? "Added to the buyer’s bill; not charged to our profit." : "Included in our transport expense and profit calculation."}</p>
           <div className="space-y-1 sm:col-span-2"><Label>Remarks</Label><Textarea rows={2} value={f.remarks ?? ""} onChange={(e) => set("remarks", e.target.value)} /></div>
