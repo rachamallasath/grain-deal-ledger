@@ -1,27 +1,5 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1797242427114,
-      "tag": "0000_restore_signup_trigger_and_starting_data",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1797243597625,
-      "tag": "0001_adjustments_sample_data_tally_prep",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797243664300,
-      "tag": "0002_sample_data_capital_and_removal_fix",
-      "breakpoints": true
-    }
-  ]
+  "entries": []
 }
