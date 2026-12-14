@@ -2034,6 +2034,7 @@ export type Database = {
         Args: { _payment_id: string; _reason: string }
         Returns: undefined
       }
+      cost_note: { Args: { _borne: string; _payer: string }; Returns: string }
       create_adjustment: { Args: { _adj: Json }; Returns: string }
       create_payment: {
         Args: { _allocations?: Json; _payment: Json }

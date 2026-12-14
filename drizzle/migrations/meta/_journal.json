@@ -22,6 +22,13 @@
       "when": 1797257323083,
       "tag": "0002_ledger_paid_by_text",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797257394276,
+      "tag": "0003_ledger_cost_notes",
+      "breakpoints": true
     }
   ]
 }
