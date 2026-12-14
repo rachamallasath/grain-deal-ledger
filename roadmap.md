@@ -19,3 +19,4 @@
 - [ ] Confirm on screen that truck freight follows the unloaded weight entered in the Buyer tab
 - [x] Optional parameters per commodity (Settings) with agreed and actual values on the seller and buyer sides of a deal
 - [x] Add and remove expense categories in Settings
+- [x] Payment window: "Other party (paid directly)" mode that settles through another party without cash or bank

@@ -31,6 +31,15 @@ export function openItemsFor(type: PaymentType | null, party: string | null, dea
   return ds.filter((d) => d.supplier_id === party || d.buyer_id === party).map((d) => ({ key: `${d.id}|`, label: d.deal_no ?? "", due: 0 }));
 }
 
+const INCOMING: PaymentType[] = ["buyer_receipt", "other_receipt"];
+
+/** Who paid and who received when a payment is settled through another party instead of our cash or bank. */
+export function viaPartyDirection(type: PaymentType, party: string, otherParty: string, partyDeal: string | null, otherDeal: string | null) {
+  return INCOMING.includes(type)
+    ? { from_party_id: party, to_party_id: otherParty, from_deal_id: partyDeal, to_deal_id: otherDeal }
+    : { from_party_id: otherParty, to_party_id: party, from_deal_id: otherDeal, to_deal_id: partyDeal };
+}
+
 export type PaymentPreset = { type?: PaymentType; partyId?: string; dealId?: string; truckId?: string; amount?: number };
 
 export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; onOpenChange: (o: boolean) => void; preset?: PaymentPreset }) {
@@ -42,7 +51,10 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
   const [party, setParty] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today());
-  const [mode, setMode] = useState<"cash" | "bank_transfer" | "upi" | "cheque" | "other">("cash");
+  const [mode, setMode] = useState<"cash" | "bank_transfer" | "upi" | "cheque" | "other" | "party">("cash");
+  const [other, setOther] = useState<string | null>(null);
+  const [partyDeal, setPartyDeal] = useState("none");
+  const [otherDeal, setOtherDeal] = useState("none");
   const [account, setAccount] = useState<string>("");
   const [upi, setUpi] = useState(""); const [bankRef, setBankRef] = useState(""); const [remarks, setRemarks] = useState("");
   const [alloc, setAlloc] = useState<Record<string, string>>({});
@@ -54,10 +66,12 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
     setType(preset?.type ?? "supplier_payment"); setParty(preset?.partyId ?? null);
     setAmount(preset?.amount ? String(preset.amount) : ""); setDate(today()); setMode("cash"); setUpi(""); setBankRef(""); setRemarks("");
     setAlloc(preset?.dealId && preset.amount ? { [`${preset.dealId}|${preset.truckId ?? ""}`]: String(preset.amount) } : {});
+    setOther(null); setOtherDeal("none"); setPartyDeal(preset?.dealId && !preset.truckId ? preset.dealId : "none");
     setClientRef(crypto.randomUUID());
   }, [open, preset]);
   const moneyAccounts = (accounts.data ?? []).filter((a) => ["cash", "bank", "financial"].includes(a.kind) && a.active);
   useEffect(() => {
+    if (mode === "party") return;
     const want = mode === "cash" ? moneyAccounts.find((a) => a.kind === "cash") : moneyAccounts.find((a) => a.kind === "bank") ?? moneyAccounts[0];
     if (want) setAccount(want.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -68,6 +82,29 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
   const allocTotal = Object.values(alloc).reduce((a, v) => a + (Number(v) || 0), 0);
   const amt = Number(amount) || 0;
 
+  const incoming = INCOMING.includes(type);
+  const viaParty = mode === "party";
+  const liveDeals = (deals.data ?? []).filter((d) => d.status !== "cancelled");
+  const dealsOf = (id: string | null): DealSummary[] => (id ? liveDeals.filter((d) => d.supplier_id === id || d.buyer_id === id) : []);
+  const linkedPartyDeal = dealsOf(party).some((d) => d.id === partyDeal) ? partyDeal : null;
+  const linkedOtherDeal = dealsOf(other).some((d) => d.id === otherDeal) ? otherDeal : null;
+
+  async function saveViaParty() {
+    if (!party) { toast.error("Choose a party"); return; }
+    if (!other) { toast.error(incoming ? "Choose the party who received the money" : "Choose the party who paid"); return; }
+    if (other === party) { toast.error("The other party must be a different party"); return; }
+    if (!(amt > 0)) { toast.error("Enter an amount greater than zero"); return; }
+    setBusy(true);
+    const { error } = await supabase.rpc("create_settlement", { _s: {
+      ...viaPartyDirection(type, party, other, linkedPartyDeal, linkedOtherDeal),
+      amount: amt, settlement_date: date, reference: bankRef.trim(), description: remarks.trim(), client_ref: clientRef } });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`${inr(amt)} settled through another party, no cash or bank used`);
+    void qc.invalidateQueries();
+    onOpenChange(false);
+  }
+
   function autoAllocate() {
     let left = amt; const next: Record<string, string> = {};
     for (const it of openItems) { if (left <= 0) break; const take = Math.min(left, it.due); if (take > 0) { next[it.key] = take.toFixed(2); left -= take; } }
@@ -75,6 +112,7 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
   }
 
   async function save() {
+    if (viaParty) { await saveViaParty(); return; }
     if (!party) { toast.error("Choose a party"); return; }
     if (!(amt > 0)) { toast.error("Enter an amount greater than zero"); return; }
     if (!account) { toast.error("Choose a cash or bank account"); return; }
@@ -109,19 +147,41 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
           <div className="space-y-1"><Label>Date</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           <div className="space-y-1"><Label>Mode</Label>
             <Select value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="cash">Cash</SelectItem><SelectItem value="bank_transfer">Bank transfer</SelectItem><SelectItem value="upi">UPI</SelectItem><SelectItem value="cheque">Cheque</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent>
+              <SelectTrigger aria-label="Payment mode"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="cash">Cash</SelectItem><SelectItem value="bank_transfer">Bank transfer</SelectItem><SelectItem value="upi">UPI</SelectItem><SelectItem value="cheque">Cheque</SelectItem>
+                <SelectItem value="party">Other party (paid directly)</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent>
             </Select></div>
-          <div className="space-y-1"><Label>Cash / bank account</Label>
+          {!viaParty && <div className="space-y-1"><Label>Cash / bank account</Label>
             <Select value={account} onValueChange={setAccount}>
               <SelectTrigger><SelectValue placeholder="Choose" /></SelectTrigger>
               <SelectContent>{moneyAccounts.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent>
-            </Select></div>
+            </Select></div>}
+          {viaParty && <>
+            <div className="space-y-1"><Label htmlFor="pay-other">{incoming ? "Paid directly to" : "Paid by (other party)"}</Label>
+              <PartySelect id="pay-other" value={other} onChange={(v) => { setOther(v); setOtherDeal("none"); }} placeholder={incoming ? "Who received the money" : "Who paid on our behalf"} /></div>
+            <div className="space-y-1"><Label>Other party's deal</Label>
+              <Select value={linkedOtherDeal ?? "none"} onValueChange={setOtherDeal}>
+                <SelectTrigger aria-label="Other party's deal"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="none">Not linked to a deal</SelectItem>
+                  {dealsOf(other).map((d) => <SelectItem key={d.id ?? ""} value={d.id ?? ""}>{d.deal_no} · {d.supplier_name} → {d.buyer_name}</SelectItem>)}</SelectContent>
+              </Select></div>
+            <div className="space-y-1"><Label>This party's deal</Label>
+              <Select value={linkedPartyDeal ?? "none"} onValueChange={setPartyDeal}>
+                <SelectTrigger aria-label="This party's deal"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="none">Not linked to a deal</SelectItem>
+                  {dealsOf(party).map((d) => <SelectItem key={d.id ?? ""} value={d.id ?? ""}>{d.deal_no} · {d.supplier_name} → {d.buyer_name}</SelectItem>)}</SelectContent>
+              </Select></div>
+            <div className="space-y-1"><Label>Reference (optional)</Label><Input value={bankRef} onChange={(e) => setBankRef(e.target.value)} placeholder="UTR, cheque or bank reference" /></div>
+            <p className="text-xs text-muted-foreground sm:col-span-2">{incoming
+              ? "No cash or bank is used. This party owes us less, and what we owe the other party goes down by the same amount (or they owe us more)."
+              : "No cash or bank is used. We owe this party less, and what the other party owes us goes down by the same amount (or we owe them more)."}
+              {type === "transporter_payment" ? " It reduces the transporter's account, but is not marked against a particular truck." : ""}</p>
+          </>}
           {mode === "upi" && <div className="space-y-1"><Label>UPI reference</Label><Input value={upi} onChange={(e) => setUpi(e.target.value)} /></div>}
           {(mode === "bank_transfer" || mode === "cheque") && <div className="space-y-1"><Label>Bank / cheque reference</Label><Input value={bankRef} onChange={(e) => setBankRef(e.target.value)} /></div>}
           <div className="space-y-1 sm:col-span-2"><Label>Remarks</Label><Textarea rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></div>
         </div>
-        {party && (
+        {party && !viaParty && (
           <div className="rounded-md border p-3">
             <div className="mb-2 flex items-center justify-between">
               <p className="text-sm font-medium">Link to deals <span className="font-normal text-muted-foreground">(optional – leave blank to keep as advance)</span></p>
