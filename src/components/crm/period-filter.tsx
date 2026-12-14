@@ -8,7 +8,7 @@ export function PeriodFilter({ period, from, to, onChange }: {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={period} onValueChange={(v) => onChange({ period: v as Period, from, to })}>
-        <SelectTrigger className="h-9 w-40" aria-label="Date range"><SelectValue /></SelectTrigger>
+        <SelectTrigger className="h-9 w-48" aria-label="Date range"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All time</SelectItem>
           <SelectItem value="today">Today</SelectItem>

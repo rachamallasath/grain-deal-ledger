@@ -134,7 +134,7 @@ function ReportsBody() {
           <div className="overflow-x-auto"><Table>
             <TableHeader><TableRow>{cols.map((c) => <TableHead key={c.k} className={c.t ? "text-right" : undefined}>{c.h}</TableHead>)}</TableRow></TableHeader>
             <TableBody>
-              {rows.map((x, i) => <TableRow key={i}>{cols.map((c) => <TableCell key={c.k} className={c.t ? "text-right tabular-nums" : undefined}>{fmt(c, x[c.k])}</TableCell>)}</TableRow>)}
+              {rows.map((x, i) => <TableRow key={i}>{cols.map((c) => <TableCell key={c.k} className={c.t ? "text-right tabular-nums whitespace-nowrap" : "whitespace-nowrap"}>{fmt(c, x[c.k])}</TableCell>)}</TableRow>)}
               <TableRow className="font-semibold">{cols.map((c, i) => <TableCell key={c.k} className={c.t ? "text-right tabular-nums" : undefined}>{i === 0 ? "Total" : totals[i] == null ? "" : fmt(c, totals[i] ?? 0)}</TableCell>)}</TableRow>
             </TableBody>
           </Table></div>

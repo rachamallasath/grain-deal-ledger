@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797242427114,
+      "tag": "0000_restore_signup_trigger_and_starting_data",
+      "breakpoints": true
+    }
+  ]
 }

@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Pages gate on sign-in through `AppShell` and read data with `useQuery` inside a body component rendered as its child, not in route loaders: row-level security needs the browser session, which SSR loaders do not have.
+- Query definitions live in `src/lib/db.ts` (`q.*`); after any write call `queryClient.invalidateQueries()` because one change moves deal, party, ledger and cash figures together.
+- Money and weight rules live in the database (views + posting triggers); the UI only displays view columns and never recomputes profit or balances, so numbers cannot drift from the ledger.
+- Async handlers must not `return toast.x()`: `noImplicitReturns` is on; call the toast, then `return;`.
+- A remixed backend lacks the signup trigger on `auth.users` and the starting rows (commodities, system accounts, expense categories); `drizzle/migrations/0000_*` restores them.
