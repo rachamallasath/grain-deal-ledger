@@ -65,7 +65,7 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
               <SelectContent>{STATUSES.map((s) => <SelectItem key={s} value={s}>{s.replace(/_/g, " ")}</SelectItem>)}</SelectContent>
             </Select></div>
           <div className="space-y-1"><Label>Loading date</Label><Input type="date" value={f.loading_date ?? ""} onChange={(e) => set("loading_date", e.target.value || null)} /></div>
-          <div className="space-y-1"><Label>Paid by</Label>
+          <div className="space-y-1"><Label>Cost borne by</Label>
             <Select value={f.paid_by ?? "us"} onValueChange={(v) => set("paid_by", v)}>
               <SelectTrigger aria-label="Freight paid by"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="supplier">Seller</SelectItem><SelectItem value="buyer">Buyer</SelectItem><SelectItem value="us">Us</SelectItem></SelectContent>

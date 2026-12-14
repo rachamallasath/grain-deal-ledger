@@ -110,7 +110,7 @@ function DealBody() {
       <Section title={title} actions={!locked && <Button size="sm" variant="outline" onClick={() => addExpense(side)}><Plus className="h-4 w-4" />Add expense</Button>}>
         {rows.length === 0 ? <Empty>No expenses recorded here.</Empty> : (
           <div className="overflow-x-auto"><Table>
-            <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Category</TableHead><TableHead>Paid to</TableHead><TableHead>Paid by</TableHead><TableHead>Note</TableHead>
+            <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Category</TableHead><TableHead>Paid to</TableHead><TableHead>Borne by</TableHead><TableHead>Note</TableHead>
               <TableHead className="text-right">Amount</TableHead><TableHead className="text-right">GST</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
             <TableBody>{rows.map((e) => (
               <TableRow key={e.id}>
@@ -216,7 +216,7 @@ function DealBody() {
               <div className="overflow-x-auto"><Table>
                 <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Transporter</TableHead><TableHead>Status</TableHead>
                   <TableHead className="text-right">Loaded (kg)</TableHead><TableHead className="text-right">Delivered (kg)</TableHead><TableHead className="text-right">Shortage</TableHead>
-                  <TableHead className="text-right">Charge</TableHead><TableHead>Paid by</TableHead>
+                  <TableHead className="text-right">Charge</TableHead><TableHead>Borne by</TableHead>
                   <TableHead className="text-right">Freight</TableHead><TableHead className="text-right">Paid</TableHead><TableHead className="text-right">Due</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
                 <TableBody>
                   {tr.map((t) => { const due = n(t.freight_amount) - n(t.freight_paid); return (
