@@ -61,8 +61,8 @@ export function DealBreakdown({ d, trucks, expenses }: { d: DealSummary; trucks:
   const liveSettled = (settled.data ?? []).filter((s) => s.status !== "cancelled");
   const directLines = (role: "supplier" | "buyer"): Line[] => liveSettled.flatMap((s) => {
     const party = role === "supplier" ? d.supplier_id : d.buyer_id;
-    const got = s.to_party_id === party && s.to_deal_id === d.id;
-    const gave = s.from_party_id === party && s.from_deal_id === d.id;
+    const got = s.to_party_id === party && s.to_deal_id === d.id && !s.to_truck_id;
+    const gave = s.from_party_id === party && s.from_deal_id === d.id && !s.from_truck_id;
     if (!got && !gave) return [];
     const label = got ? `Paid directly by ${s.from_party_name ?? ""} (${s.settlement_no ?? ""})` : `Paid directly to ${s.to_party_name ?? ""} (${s.settlement_no ?? ""})`;
     // seller: receiving reduces what we owe; buyer: paying reduces what they owe us

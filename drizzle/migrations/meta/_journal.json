@@ -8,6 +8,13 @@
       "when": 1797263624948,
       "tag": "0000_settlement_truck_allocations",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797264135406,
+      "tag": "0001_freight_settlement_roles",
+      "breakpoints": true
     }
   ]
 }

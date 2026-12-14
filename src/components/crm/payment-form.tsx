@@ -13,6 +13,7 @@ import { inr, today } from "@/lib/format";
 import { PartySelect } from "./party-select";
 import { settlementItems, settlementAllocations } from "@/lib/settlement-allocations";
 import { SettlementAllocationPanel } from "./settlement-allocation-panel";
+import { DealSummaryToggle } from "./deal-summary-toggle";
 
 const TYPES: { v: PaymentType; label: string; role?: PartyRole }[] = [
   { v: "supplier_payment", label: "Payment to Supplier", role: "supplier" },
@@ -179,8 +180,8 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
           <div className="space-y-1 sm:col-span-2"><Label>Remarks</Label><Textarea rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></div>
         </div>
         {viaParty && <>
-          {party && <SettlementAllocationPanel title="This party's deals / trucks" items={openItems} values={alloc} onChange={setAlloc} amount={amt} loading={loadingItems} />}
-          {other && <SettlementAllocationPanel title="Other party's deals / trucks" items={otherItems} values={otherAlloc} onChange={setOtherAlloc} amount={amt} loading={loadingItems} />}
+          {party && <SettlementAllocationPanel title="This party's deals / trucks" items={openItems} values={alloc} onChange={setAlloc} amount={amt} loading={loadingItems} deals={deals.data ?? []} partyId={party} />}
+          {other && <SettlementAllocationPanel title="Other party's deals / trucks" items={otherItems} values={otherAlloc} onChange={setOtherAlloc} amount={amt} loading={loadingItems} deals={deals.data ?? []} partyId={other} />}
         </>}
         {party && !viaParty && (
           <div className="rounded-md border p-3">
@@ -192,7 +193,7 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
               <div className="max-h-48 space-y-1 overflow-y-auto">
                 {openItems.map((it) => (
                   <div key={it.key} className="grid grid-cols-[minmax(0,1fr)_auto_7rem] items-center gap-2 text-sm">
-                    <span className="truncate">{it.label}</span><span className="text-xs text-muted-foreground">due {inr(it.due)}</span>
+                    <DealSummaryToggle label={it.label} deal={(deals.data ?? []).find((d) => d.id === it.key.split("|")[0])} partyId={party} /><span className="text-xs text-muted-foreground">due {inr(it.due)}</span>
                     <Input className="h-8" type="number" min={0} step="0.01" value={alloc[it.key] ?? ""} onChange={(e) => setAlloc((p) => ({ ...p, [it.key]: e.target.value }))} />
                   </div>
                 ))}

@@ -16,10 +16,12 @@
 - [x] Restore starting records after the latest remix
 - [x] Direct settlements between parties (database, form, lists, ledgers, Master Accounts)
 - [x] Between parties rows in the deal's receivables and payables
-- [ ] Confirm on screen that truck freight follows the unloaded weight entered in the Buyer tab
+- [ ] Confirm on screen that truck freight follows the unloaded weight entered in the Buyer tab — waits for an authorized signed-in preview session
 - [x] Optional parameters per commodity (Settings) with agreed and actual values on the seller and buyer sides of a deal
 - [x] Add and remove expense categories in Settings
 - [x] Payment window: "Other party (paid directly)" mode that settles through another party without cash or bank
-- [ ] Show allocations for both parties' deals and transporter trucks in other-party payments
-- [ ] Save multi-deal settlements atomically and include them in truck and deal dues
-- [ ] Verify allocation, cancellation, ledger balance and the payment window
+- [x] Show allocations for both parties' deals and transporter trucks in other-party payments
+- [x] Save multi-deal settlements atomically and include them in truck and deal dues
+- [x] Verify allocation handlers, cancellation, ledger balance, atomic rollback and dual-role transporters
+- [ ] Click through other-party payment allocations in the signed-in preview — waits for an authorized session (temporary test-account creation was declined)
+- [x] Clicking a listed deal expands minimal product, rate, total, date and counterpart information (handler-tested; signed-in visual check waits for authorization)

@@ -138,7 +138,7 @@ export function SettlementsList({ dealId, partyId, locked, preset }: { dealId?: 
                 {s.status === "cancelled" && <div className="text-xs">Cancelled {fmtDate(s.cancelled_at)}: {s.cancel_reason}</div>}</TableCell>
               <TableCell className={`text-right tabular-nums ${s.status === "cancelled" ? "line-through" : ""}`}>{inr(s.amount)}</TableCell>
               <TableCell><StatusBadge s={s.status} /></TableCell>
-              <TableCell className="no-print text-right">{s.status !== "cancelled" && s.id && <Button size="sm" variant="ghost" className="text-loss" onClick={() => setCancelId(s.id)}>Cancel</Button>}</TableCell>
+              <TableCell className="no-print text-right">{s.status !== "cancelled" && s.id && <Button size="sm" variant="ghost" className="text-loss" onClick={() => setCancelId(s.id)}>{s.batch_ref ? "Cancel allocation" : "Cancel"}</Button>}</TableCell>
             </TableRow>
           ))}</TableBody>
         </Table></div>
@@ -148,6 +148,7 @@ export function SettlementsList({ dealId, partyId, locked, preset }: { dealId?: 
         <DialogContent>
           <DialogHeader><DialogTitle>Cancel this settlement?</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">It stays in the records as cancelled and its accounting entry is reversed, so both parties' balances go back.</p>
+          {rows.find((s) => s.id === cancelId)?.batch_ref && <p className="text-sm text-muted-foreground">This cancels only this allocation of the split payment. Its other allocations stay recorded.</p>}
           <Input placeholder="Reason for cancelling" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason for cancelling settlement" />
           <DialogFooter><Button variant="outline" onClick={() => setCancelId(null)}>Keep settlement</Button><Button variant="destructive" onClick={() => void cancel()}>Cancel settlement</Button></DialogFooter>
         </DialogContent>

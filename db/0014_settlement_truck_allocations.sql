@@ -80,19 +80,19 @@ begin
     perform sync_entry('settlement', sid, v_date, v_td, null,
       'Direct settlement ' || v_no || ' – ' || tname || ' was paid directly by ' || fname || ' (deal ' || fdno || ') on our behalf, no cash through us' || coalesce(' – ' || v_desc, ''),
       jsonb_build_array(
-        jsonb_build_object('account', party_control(v_to, v_td), 'party', v_to, 'debit', v_amt, 'credit', 0),
+        jsonb_build_object('account', case when v_tt is not null then acct('AP') else party_control(v_to, v_td) end, 'party', v_to, 'debit', v_amt, 'credit', 0),
         jsonb_build_object('account', acct('SETTLE'), 'party', null, 'debit', 0, 'credit', v_amt)));
     perform sync_entry('settlement_out', sid, v_date, v_fd, null,
       'Direct settlement ' || v_no || ' – ' || fname || ' paid ' || tname || ' (deal ' || tdno || ') directly on our behalf, no cash through us' || coalesce(' – ' || v_desc, ''),
       jsonb_build_array(
         jsonb_build_object('account', acct('SETTLE'), 'party', null, 'debit', v_amt, 'credit', 0),
-        jsonb_build_object('account', party_control(v_from, v_fd), 'party', v_from, 'debit', 0, 'credit', v_amt)));
+        jsonb_build_object('account', case when v_ft is not null then acct('AP') else party_control(v_from, v_fd) end, 'party', v_from, 'debit', 0, 'credit', v_amt)));
   else
     perform sync_entry('settlement', sid, v_date, coalesce(v_td, v_fd), null,
       'Direct settlement ' || v_no || ' – ' || fname || ' paid ' || tname || ' directly on our behalf, no cash through us' || coalesce(' – ' || v_desc, ''),
       jsonb_build_array(
-        jsonb_build_object('account', party_control(v_to, v_td), 'party', v_to, 'debit', v_amt, 'credit', 0),
-        jsonb_build_object('account', party_control(v_from, v_fd), 'party', v_from, 'debit', 0, 'credit', v_amt)));
+        jsonb_build_object('account', case when v_tt is not null then acct('AP') else party_control(v_to, v_td) end, 'party', v_to, 'debit', v_amt, 'credit', 0),
+        jsonb_build_object('account', case when v_ft is not null then acct('AP') else party_control(v_from, v_fd) end, 'party', v_from, 'debit', 0, 'credit', v_amt)));
   end if;
   return sid;
 end $$;
@@ -239,10 +239,10 @@ with tk as (
   left join ex on ex.deal_id = d.id
 ), st as (
   select dd.id as deal_id,
-    coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.to_deal_id = dd.id and s.to_party_id = dd.supplier_id),0)
-      - coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.from_deal_id = dd.id and s.from_party_id = dd.supplier_id),0) as to_supplier,
-    coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.from_deal_id = dd.id and s.from_party_id = dd.buyer_id and dd.buyer_id <> dd.supplier_id),0)
-      - coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.to_deal_id = dd.id and s.to_party_id = dd.buyer_id and dd.buyer_id <> dd.supplier_id),0) as from_buyer
+    coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.to_deal_id = dd.id and s.to_party_id = dd.supplier_id and s.to_truck_id is null),0)
+      - coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.from_deal_id = dd.id and s.from_party_id = dd.supplier_id and s.from_truck_id is null),0) as to_supplier,
+    coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.from_deal_id = dd.id and s.from_party_id = dd.buyer_id and s.from_truck_id is null and dd.buyer_id <> dd.supplier_id),0)
+      - coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.to_deal_id = dd.id and s.to_party_id = dd.buyer_id and s.to_truck_id is null and dd.buyer_id <> dd.supplier_id),0) as from_buyer
   from public.deals dd
 )
 select calc.*,
