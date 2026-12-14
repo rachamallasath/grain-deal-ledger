@@ -47,12 +47,7 @@ export function ExpenseDialog({ open, onOpenChange, dealId, side, expense, onSav
               <SelectTrigger aria-label="Expense category"><SelectValue placeholder="Choose" /></SelectTrigger>
               <SelectContent>{(cats.data ?? []).filter((c) => c.active).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
             </Select></div>
-          <div className="space-y-1"><Label>Charged to</Label>
-            <Select value={f.side ?? side} onValueChange={(v) => set("side", v as Side)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="supplier">Loading side</SelectItem><SelectItem value="buyer">Unloading side</SelectItem><SelectItem value="transport">Transport</SelectItem><SelectItem value="other">Other direct</SelectItem></SelectContent>
-            </Select></div>
-          <div className="space-y-1"><Label>Paid by</Label>
+          <div className="space-y-1"><Label>Cost borne by</Label>
             <Select value={f.paid_by ?? "us"} onValueChange={(v) => set("paid_by", v)}>
               <SelectTrigger aria-label="Expense paid by"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="supplier">Seller</SelectItem><SelectItem value="buyer">Buyer</SelectItem><SelectItem value="us">Us</SelectItem></SelectContent>
@@ -61,7 +56,7 @@ export function ExpenseDialog({ open, onOpenChange, dealId, side, expense, onSav
           <div className="space-y-1"><Label>Date</Label><Input type="date" value={f.expense_date ?? ""} onChange={(e) => set("expense_date", e.target.value)} /></div>
           <div className="space-y-1 sm:col-span-2"><Label>Description</Label><Input value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} /></div>
           <div className="space-y-1 sm:col-span-2"><Label>Paid to (optional)</Label><PartySelect value={f.payee_party_id ?? null} onChange={(v) => set("payee_party_id", v)} placeholder="Labour contractor, broker…" /></div>
-          <p className="text-xs text-muted-foreground sm:col-span-2">{f.paid_by === "supplier" ? "We owe the payee, but this amount is deducted from the supplier payment." : f.paid_by === "buyer" ? "We owe the payee, and this amount is added to the buyer’s bill." : "This amount is our expense and reduces deal profit."}</p>
+          <p className="text-xs text-muted-foreground sm:col-span-2">{f.paid_by === "supplier" ? "Seller bears it: we pay it now and deduct it from what we owe the seller." : f.paid_by === "buyer" ? "Buyer bears it: we pay it now and add it to the buyer’s balance to recover." : "We bear it: our expense, reduces deal profit."}</p>
           <label className="flex items-center gap-2 text-sm sm:col-span-2"><Switch checked={!!f.gst_applicable} onCheckedChange={(v) => set("gst_applicable", v)} />GST applicable</label>
           {f.gst_applicable && (<>
             <div className="space-y-1"><Label>GST %</Label><Input type="number" min={0} max={100} value={f.gst_pct ?? 0} onChange={(e) => set("gst_pct", Number(e.target.value))} /></div>
