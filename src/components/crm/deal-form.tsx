@@ -32,10 +32,10 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
   const comm = commodities.data?.find((c) => c.id === f.commodity_id);
 
   async function save() {
-    if (!f.commodity_id) return toast.error("Choose a commodity");
-    if (!f.supplier_id) return toast.error("Choose a supplier");
-    if (!f.buyer_id) return toast.error("Choose a buyer");
-    if (!(Number(f.purchase_rate) > 0) || !(Number(f.selling_rate) > 0)) return toast.error("Enter purchase and selling rates");
+    if (!f.commodity_id) { toast.error("Choose a commodity"); return; }
+    if (!f.supplier_id) { toast.error("Choose a supplier"); return; }
+    if (!f.buyer_id) { toast.error("Choose a buyer"); return; }
+    if (!(Number(f.purchase_rate) > 0) || !(Number(f.selling_rate) > 0)) { toast.error("Enter purchase and selling rates"); return; }
     setBusy(true);
     const { id: _id, deal_no: _n, created_at: _c, updated_at: _u, created_by: _b, ...payload } = f;
     const clean = Object.fromEntries(Object.entries(payload).map(([k, v]) => [k, v === "" ? null : v])) as Insert;
@@ -43,7 +43,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
       ? await supabase.from("deals").update(clean).eq("id", deal.id).select("id").single()
       : await supabase.from("deals").insert(clean).select("id").single();
     setBusy(false);
-    if (res.error || !res.data) return toast.error(res.error?.message ?? "Could not save deal");
+    if (res.error || !res.data) { toast.error(res.error?.message ?? "Could not save deal"); return; }
     toast.success(deal ? "Deal updated" : "Deal created");
     onSaved(res.data.id);
   }
@@ -91,7 +91,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1"><Label htmlFor="deal_date">Deal date *</Label><Input id="deal_date" type="date" value={f.deal_date ?? ""} onChange={(e) => set("deal_date", e.target.value)} /></div>
           <div className="space-y-1"><Label>Commodity *</Label>
-            <Select value={f.commodity_id || undefined} onValueChange={(v) => set("commodity_id", v)}>
+            <Select value={f.commodity_id || ""} onValueChange={(v) => set("commodity_id", v)}>
               <SelectTrigger aria-label="Commodity"><SelectValue placeholder="Choose" /></SelectTrigger>
               <SelectContent>{(commodities.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
             </Select></div>

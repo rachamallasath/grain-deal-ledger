@@ -28,13 +28,13 @@ export function ExpenseDialog({ open, onOpenChange, dealId, side, expense, onSav
   const g = gstSplit(Number(f.amount) || 0, !!f.gst_applicable, Number(f.gst_pct) || 0, !!f.tax_inclusive);
 
   async function save() {
-    if (!f.category_id) return toast.error("Choose a category");
-    if (!(Number(f.amount) > 0)) return toast.error("Amount must be greater than zero");
+    if (!f.category_id) { toast.error("Choose a category"); return; }
+    if (!(Number(f.amount) > 0)) { toast.error("Amount must be greater than zero"); return; }
     setBusy(true);
     const { id, created_at: _c, updated_at: _u, ...payload } = f;
     const res = id ? await supabase.from("deal_expenses").update(payload).eq("id", id) : await supabase.from("deal_expenses").insert(payload);
     setBusy(false);
-    if (res.error) return toast.error(res.error.message);
+    if (res.error) { toast.error(res.error.message); return; }
     toast.success("Expense saved"); onSaved(); onOpenChange(false);
   }
   return (
@@ -43,7 +43,7 @@ export function ExpenseDialog({ open, onOpenChange, dealId, side, expense, onSav
         <DialogHeader><DialogTitle>{f.id ? "Edit expense" : "Add expense"}</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1"><Label>Category *</Label>
-            <Select value={f.category_id || undefined} onValueChange={(v) => set("category_id", v)}>
+            <Select value={f.category_id || ""} onValueChange={(v) => set("category_id", v)}>
               <SelectTrigger aria-label="Expense category"><SelectValue placeholder="Choose" /></SelectTrigger>
               <SelectContent>{(cats.data ?? []).filter((c) => c.active).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
             </Select></div>

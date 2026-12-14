@@ -25,14 +25,14 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, onSaved }: {
   const sh = truckShortage(Number(f.supplier_net_kg) || 0, f.buyer_net_kg == null ? null : Number(f.buyer_net_kg));
 
   async function save() {
-    if (!f.vehicle_no.trim()) return toast.error("Vehicle number is required");
-    if (f.status === "delivered" && f.buyer_net_kg == null) return toast.error("Enter the buyer net weight for a delivered truck");
+    if (!f.vehicle_no.trim()) { toast.error("Vehicle number is required"); return; }
+    if (f.status === "delivered" && f.buyer_net_kg == null) { toast.error("Enter the buyer net weight for a delivered truck"); return; }
     setBusy(true);
     const { id, created_at: _c, updated_at: _u, ...payload } = f;
     const clean = { ...payload, vehicle_no: f.vehicle_no.toUpperCase().trim() };
     const res = id ? await supabase.from("deal_trucks").update(clean).eq("id", id) : await supabase.from("deal_trucks").insert(clean);
     setBusy(false);
-    if (res.error) return toast.error(res.error.message);
+    if (res.error) { toast.error(res.error.message); return; }
     toast.success(id ? "Truck updated" : "Truck added");
     onSaved(); onOpenChange(false);
   }

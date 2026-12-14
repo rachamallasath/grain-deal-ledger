@@ -18,11 +18,16 @@ function must<T>(r: { data: T | null; error: { message: string } | null }): T {
   return r.data as T;
 }
 
+function maybe<T>(r: { data: T; error: { message: string } | null }): T {
+  if (r.error) throw new Error(r.error.message);
+  return r.data;
+}
+
 export const q = {
   deals: () => queryOptions({ queryKey: ["deals"], queryFn: async () =>
     must(await supabase.from("deal_summary").select("*").order("deal_date", { ascending: false }).order("deal_no", { ascending: false })) }),
   deal: (id: string) => queryOptions({ queryKey: ["deal", id], queryFn: async () =>
-    must(await supabase.from("deal_summary").select("*").eq("id", id).maybeSingle()) }),
+    maybe(await supabase.from("deal_summary").select("*").eq("id", id).maybeSingle()) }),
   trucks: (dealId: string) => queryOptions({ queryKey: ["trucks", dealId], queryFn: async () =>
     must(await supabase.from("truck_summary").select("*").eq("deal_id", dealId).order("created_at")) }),
   allTrucks: () => queryOptions({ queryKey: ["trucks", "all"], queryFn: async () =>
@@ -36,7 +41,7 @@ export const q = {
   parties: () => queryOptions({ queryKey: ["parties"], queryFn: async () =>
     must(await supabase.from("party_balances").select("*").order("name")) }),
   party: (id: string) => queryOptions({ queryKey: ["party", id], queryFn: async () =>
-    must(await supabase.from("parties").select("*, party_roles(role)").eq("id", id).maybeSingle()) }),
+    maybe(await supabase.from("parties").select("*, party_roles(role)").eq("id", id).maybeSingle()) }),
   partyLedger: (id: string) => queryOptions({ queryKey: ["party-ledger", id], queryFn: async () =>
     must(await supabase.from("party_ledger").select("*").eq("party_id", id).order("entry_date").order("created_at")) }),
   payments: () => queryOptions({ queryKey: ["payments"], queryFn: async () =>

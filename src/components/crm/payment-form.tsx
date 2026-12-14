@@ -73,10 +73,10 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
   }
 
   async function save() {
-    if (!party) return toast.error("Choose a party");
-    if (!(amt > 0)) return toast.error("Enter an amount greater than zero");
-    if (!account) return toast.error("Choose a cash or bank account");
-    if (allocTotal > amt + 0.001) return toast.error("Allocated amount is more than the payment");
+    if (!party) { toast.error("Choose a party"); return; }
+    if (!(amt > 0)) { toast.error("Enter an amount greater than zero"); return; }
+    if (!account) { toast.error("Choose a cash or bank account"); return; }
+    if (allocTotal > amt + 0.001) { toast.error("Allocated amount is more than the payment"); return; }
     setBusy(true);
     const allocations = Object.entries(alloc).filter(([, v]) => Number(v) > 0).map(([k, v]) => {
       const [deal_id, truck_id] = k.split("|"); return { deal_id, truck_id: truck_id || null, amount: Number(v) };
@@ -86,7 +86,7 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
       _allocations: allocations,
     });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success(`${t?.label ?? "Payment"} of ${inr(amt)} saved`);
     for (const k of ["payments", "deals", "deal", "parties", "party-ledger", "deal-ledger", "account-balances", "account-txns", "trucks"]) void qc.invalidateQueries({ queryKey: [k] });
     onOpenChange(false);

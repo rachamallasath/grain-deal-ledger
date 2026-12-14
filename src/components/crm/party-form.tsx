@@ -34,20 +34,20 @@ export function PartyFormDialog({ open, onOpenChange, party, roles: initialRoles
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
 
   async function save() {
-    if (!f.name.trim()) return toast.error("Party name is required");
-    if (roles.length === 0) return toast.error("Choose at least one role");
-    if (f.gstin && !/^[0-9A-Z]{15}$/.test(f.gstin.toUpperCase())) return toast.error("GSTIN must be 15 characters");
+    if (!f.name.trim()) { toast.error("Party name is required"); return; }
+    if (roles.length === 0) { toast.error("Choose at least one role"); return; }
+    if (f.gstin && !/^[0-9A-Z]{15}$/.test(f.gstin.toUpperCase())) { toast.error("GSTIN must be 15 characters"); return; }
     setBusy(true);
     const payload = { ...f, gstin: f.gstin ? f.gstin.toUpperCase() : null, pan: f.pan ? f.pan.toUpperCase() : null, opening_balance: Number(f.opening_balance) || 0 };
     const res = party
       ? await supabase.from("parties").update(payload).eq("id", party.id).select("id").single()
       : await supabase.from("parties").insert(payload).select("id").single();
-    if (res.error || !res.data) { setBusy(false); return toast.error(res.error?.message ?? "Could not save"); }
+    if (res.error || !res.data) { setBusy(false); { toast.error(res.error?.message ?? "Could not save"); return; } }
     const id = res.data.id;
     await supabase.from("party_roles").delete().eq("party_id", id).not("role", "in", `(${roles.join(",")})`);
     const ins = await supabase.from("party_roles").upsert(roles.map((role) => ({ party_id: id, role })), { onConflict: "party_id,role", ignoreDuplicates: true });
     setBusy(false);
-    if (ins.error) return toast.error(ins.error.message);
+    if (ins.error) { toast.error(ins.error.message); return; }
     toast.success(party ? "Party updated" : "Party added");
     onSaved?.(id);
     onOpenChange(false);

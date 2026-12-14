@@ -23,22 +23,22 @@ export function DocumentsPanel({ link, trucks }: { link: { deal_id?: string; par
     setBusy(true);
     const path = `${link.deal_id ?? link.party_id ?? link.payment_id}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]/g, "_")}`;
     const up = await supabase.storage.from("documents").upload(path, file);
-    if (up.error) { setBusy(false); return toast.error(up.error.message); }
+    if (up.error) { setBusy(false); { toast.error(up.error.message); return; } }
     const ins = await supabase.from("documents").insert({ ...link, truck_id: truck === "none" ? null : truck, doc_type: type, file_path: path, file_name: file.name });
     setBusy(false);
-    if (ins.error) return toast.error(ins.error.message);
+    if (ins.error) { toast.error(ins.error.message); return; }
     toast.success("Document uploaded");
     void qc.invalidateQueries({ queryKey: ["documents"] });
   }
   async function open(path: string) {
     const { data, error } = await supabase.storage.from("documents").createSignedUrl(path, 300);
-    if (error || !data) return toast.error(error?.message ?? "Could not open file");
+    if (error || !data) { toast.error(error?.message ?? "Could not open file"); return; }
     window.open(data.signedUrl, "_blank", "noopener");
   }
   async function remove(id: string, path: string) {
     await supabase.storage.from("documents").remove([path]);
     const { error } = await supabase.from("documents").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     void qc.invalidateQueries({ queryKey: ["documents"] });
   }
   return (
