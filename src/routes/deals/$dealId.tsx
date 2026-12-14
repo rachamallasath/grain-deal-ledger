@@ -160,11 +160,21 @@ function DealBody() {
 
       <Section title="Profit summary">
         <div className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
-          {([["Sales", d.sales_amount], ["Purchase", -n(d.purchase_amount)], ["Loading expenses", -n(d.loading_exp)], ["Unloading expenses", -n(d.unloading_exp)],
-            ["Transport", -n(d.transport_exp)], ["Other expenses", -n(d.other_exp)]] as const).map(([label, v]) => (
+          {([["Sales", d.sales_amount], ["Purchase", -n(d.purchase_amount)], ["Our loading expenses", -n(d.loading_exp)], ["Our unloading expenses", -n(d.unloading_exp)],
+            ["Our transport charges", -n(d.transport_exp)], ["Our other expenses", -n(d.other_exp)], ["Other adjustments", n(d.adjustment_net)]] as const).map(([label, v]) => (
             <div key={label} className="flex justify-between border-b py-1"><span className="text-muted-foreground">{label}</span><span className="tabular-nums">{inr(v)}</span></div>
           ))}
           <div className="flex justify-between py-1 font-semibold sm:col-span-2"><span>Net profit{d.is_final ? "" : " (estimate until all trucks are delivered)"}</span><Money v={d.net_profit} signed /></div>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">Only costs we bear are counted. Charges borne by the seller or buyer are settled in their balances below.</p>
+      </Section>
+
+      <Section title="Receivables and payables">
+        <div className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
+          {([["Receivable from buyer", d.buyer_balance], ["Payable to seller", d.supplier_balance], ["Payable to transporters", d.transport_balance],
+            ["Payable for other expenses", Math.max(n(d.expense_payable) - n(d.other_paid), 0)]] as const).map(([label, v]) => (
+            <div key={label} className="flex justify-between border-b py-1"><span className="text-muted-foreground">{label}</span><span className="tabular-nums">{inr(v)}</span></div>
+          ))}
         </div>
       </Section>
 
