@@ -12,3 +12,5 @@
 - [x] Edit purchase and sale rates directly on the deal's Supplier and Buyer tabs
 - [x] Base editable freight quantity on unloaded weight and show the agreed freight price in truck details
 - [x] Add Seller/Buyer/Us responsibility to freight and transport expenses with the confirmed balance treatment
+- [x] Repair the truck window after the freight quantity field was removed
+- [ ] Confirm on screen that truck freight follows the unloaded weight entered in the Buyer tab
