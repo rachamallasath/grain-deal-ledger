@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { q, n, type DealSummary, type TruckSummary } from "@/lib/db";
 import { fmtDate, inr, kg } from "@/lib/format";
@@ -72,62 +71,68 @@ export function DealBreakdown({ d, trucks, expenses }: { d: DealSummary; trucks:
       note: "Expenses owed to labour, brokers and other payees." },
   };
 
+  const toggle = (k: Key) => setOpen((o) => (o === k ? null : k));
+  const detail = (k: Key) => {
+    const cur = items[k];
+    if (!cur) return null;
+    const sum = cur.lines.reduce((s, l) => s + l.amount, 0);
+    return (
+      <div className="mb-2 rounded-md border bg-muted/30 p-2">
+        {cur.note && <p className="mb-1 text-xs text-muted-foreground">{cur.note}</p>}
+        {cur.lines.length === 0 ? <p className="text-xs text-muted-foreground">Nothing recorded for this yet.</p> : (
+          <Table>
+            <TableHeader><TableRow><TableHead>Item</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {cur.lines.map((l, i) => (
+                <TableRow key={i}><TableCell><div>{l.label}</div>{l.detail && <div className="text-xs text-muted-foreground">{l.detail}</div>}</TableCell>
+                  <TableCell className="text-right tabular-nums">{inr(l.amount)}</TableCell></TableRow>
+              ))}
+              <TableRow className="font-semibold"><TableCell>Total</TableCell><TableCell className="text-right tabular-nums">{inr(cur.total)}</TableCell></TableRow>
+            </TableBody>
+          </Table>
+        )}
+        {cur.lines.length > 0 && Math.abs(sum - cur.total) > 0.5 && <p className="mt-1 text-xs text-muted-foreground">The total comes from the accounts and includes rounding or items not listed here ({inr(cur.total - sum)}).</p>}
+      </div>
+    );
+  };
   const row = (label: Key) => (
-    <button key={label} type="button" onClick={() => setOpen(label)} className="group flex w-full items-center justify-between gap-2 border-b py-1 text-left hover:bg-muted/50">
-      <span className="flex items-center gap-1 text-muted-foreground"><ChevronRight className="h-3.5 w-3.5 shrink-0 no-print" />{label}</span>
-      <span className="tabular-nums">{inr(items[label]?.total)}</span>
-    </button>
+    <div key={label}>
+      <button type="button" aria-expanded={open === label} onClick={() => toggle(label)} className="group flex w-full items-center justify-between gap-2 border-b py-1 text-left hover:bg-muted/50">
+        <span className="flex items-center gap-1 text-muted-foreground"><ChevronRight className={`h-3.5 w-3.5 shrink-0 no-print transition-transform ${open === label ? "rotate-90" : ""}`} />{label}</span>
+        <span className="tabular-nums">{inr(items[label]?.total)}</span>
+      </button>
+      {open === label && detail(label)}
+    </div>
   );
-  const cur = open ? items[open] : null;
-  const sum = cur ? cur.lines.reduce((s, l) => s + l.amount, 0) : 0;
+  const parts: Key[] = ["Sales", "Purchase", "Our loading expenses", "Our unloading expenses", "Our transport charges", "Our other expenses", "Other adjustments"];
 
   return (
     <>
       <Section title="Profit summary">
-        <div className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
-          {["Sales", "Purchase", "Our loading expenses", "Our unloading expenses", "Our transport charges", "Our other expenses", "Other adjustments"].map(row)}
-          <button type="button" onClick={() => setOpen("Net profit")} className="flex justify-between py-1 text-left font-semibold hover:bg-muted/50 sm:col-span-2">
-            <span>Net profit{d.is_final ? "" : " (estimate until all trucks are delivered)"}</span>
+        <div className="grid gap-y-1 text-sm">
+          {parts.map(row)}
+          <button type="button" aria-expanded={open === "Net profit"} onClick={() => toggle("Net profit")} className="flex justify-between py-1 text-left font-semibold hover:bg-muted/50">
+            <span className="flex items-center gap-1"><ChevronRight className={`h-3.5 w-3.5 shrink-0 no-print transition-transform ${open === "Net profit" ? "rotate-90" : ""}`} />Net profit{d.is_final ? "" : " (estimate until all trucks are delivered)"}</span>
             <span className={n(d.net_profit) < 0 ? "tabular-nums text-loss" : "tabular-nums text-success"}>{inr(d.net_profit)}</span>
           </button>
+          {open === "Net profit" && (
+            <div className="mb-2 rounded-md border bg-muted/30 p-2">
+              <Table><TableBody>
+                {parts.map((k) => (
+                  <TableRow key={k} className="cursor-pointer" onClick={() => setOpen(k)}><TableCell>{k}</TableCell><TableCell className="text-right tabular-nums">{inr(items[k]?.total)}</TableCell></TableRow>
+                ))}
+                <TableRow className="font-semibold"><TableCell>Net profit</TableCell><TableCell className="text-right tabular-nums">{inr(d.net_profit)}</TableCell></TableRow>
+              </TableBody></Table>
+            </div>
+          )}
         </div>
         <p className="mt-2 text-xs text-muted-foreground">Click any row to see how it is worked out. Only costs we bear are counted; charges borne by the seller or buyer are settled in their balances below.</p>
       </Section>
       <Section title="Receivables and payables">
-        <div className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
-          {["Receivable from buyer", "Payable to seller", "Payable to transporters", "Payable for other expenses"].map(row)}
+        <div className="grid gap-y-1 text-sm">
+          {(["Receivable from buyer", "Payable to seller", "Payable to transporters", "Payable for other expenses"] as Key[]).map(row)}
         </div>
       </Section>
-      <Dialog open={!!open} onOpenChange={(o) => { if (!o) setOpen(null); }}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader><DialogTitle>{open === "Net profit" ? "Net profit" : cur?.title}</DialogTitle></DialogHeader>
-          {open === "Net profit" ? (
-            <Table><TableBody>
-              {["Sales", "Purchase", "Our loading expenses", "Our unloading expenses", "Our transport charges", "Our other expenses", "Other adjustments"].map((k) => (
-                <TableRow key={k} className="cursor-pointer" onClick={() => setOpen(k)}><TableCell>{k}</TableCell><TableCell className="text-right tabular-nums">{inr(items[k]?.total)}</TableCell></TableRow>
-              ))}
-              <TableRow className="font-semibold"><TableCell>Net profit</TableCell><TableCell className="text-right tabular-nums">{inr(d.net_profit)}</TableCell></TableRow>
-            </TableBody></Table>
-          ) : cur && (
-            <>
-              {cur.note && <p className="text-sm text-muted-foreground">{cur.note}</p>}
-              {cur.lines.length === 0 ? <p className="text-sm text-muted-foreground">Nothing recorded for this yet.</p> : (
-                <Table>
-                  <TableHeader><TableRow><TableHead>Item</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
-                  <TableBody>
-                    {cur.lines.map((l, i) => (
-                      <TableRow key={i}><TableCell><div>{l.label}</div>{l.detail && <div className="text-xs text-muted-foreground">{l.detail}</div>}</TableCell>
-                        <TableCell className="text-right tabular-nums">{inr(l.amount)}</TableCell></TableRow>
-                    ))}
-                    <TableRow className="font-semibold"><TableCell>Total</TableCell><TableCell className="text-right tabular-nums">{inr(cur.total)}</TableCell></TableRow>
-                  </TableBody>
-                </Table>
-              )}
-              {cur.lines.length > 0 && Math.abs(sum - cur.total) > 0.5 && <p className="text-xs text-muted-foreground">The total comes from the accounts and includes rounding or items not listed here ({inr(cur.total - sum)}).</p>}
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
