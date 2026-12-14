@@ -14,6 +14,7 @@ import { PaymentDialog, type PaymentPreset } from "@/components/crm/payment-form
 import { AdjustmentsList } from "@/components/crm/adjustment-form";
 import { WeightDialog, type WeighMode, type WeighTruck } from "@/components/crm/weight-dialog";
 import { DocumentsPanel } from "@/components/crm/documents-panel";
+import { DealBreakdown } from "@/components/crm/deal-breakdown";
 import { LedgerTable } from "@/components/crm/ledger-table";
 import { Empty, Field, Money, Section, StatCard, StatusBadge } from "@/components/crm/ui-bits";
 import { Button } from "@/components/ui/button";
@@ -158,25 +159,7 @@ function DealBody() {
         <StatCard label={d.is_final ? "Net profit (final)" : "Net profit (estimate)"} value={inr(d.net_profit)} hint={`${inr(d.profit_per_qtl)} / Qtl · ${num(d.margin_pct, 2)}% margin`} tone={n(d.net_profit) >= 0 ? "good" : "bad"} />
       </div>
 
-      <Section title="Profit summary">
-        <div className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
-          {([["Sales", d.sales_amount], ["Purchase", -n(d.purchase_amount)], ["Our loading expenses", -n(d.loading_exp)], ["Our unloading expenses", -n(d.unloading_exp)],
-            ["Our transport charges", -n(d.transport_exp)], ["Our other expenses", -n(d.other_exp)], ["Other adjustments", n(d.adjustment_net)]] as const).map(([label, v]) => (
-            <div key={label} className="flex justify-between border-b py-1"><span className="text-muted-foreground">{label}</span><span className="tabular-nums">{inr(v)}</span></div>
-          ))}
-          <div className="flex justify-between py-1 font-semibold sm:col-span-2"><span>Net profit{d.is_final ? "" : " (estimate until all trucks are delivered)"}</span><Money v={d.net_profit} signed /></div>
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">Only costs we bear are counted. Charges borne by the seller or buyer are settled in their balances below.</p>
-      </Section>
-
-      <Section title="Receivables and payables">
-        <div className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
-          {([["Receivable from buyer", d.buyer_balance], ["Payable to seller", d.supplier_balance], ["Payable to transporters", d.transport_balance],
-            ["Payable for other expenses", Math.max(n(d.expense_payable) - n(d.other_paid), 0)]] as const).map(([label, v]) => (
-            <div key={label} className="flex justify-between border-b py-1"><span className="text-muted-foreground">{label}</span><span className="tabular-nums">{inr(v)}</span></div>
-          ))}
-        </div>
-      </Section>
+      <DealBreakdown d={d} trucks={tr} expenses={ex} />
 
       <Tabs value={active} onValueChange={(v) => void nav({ to: ".", search: { tab: v }, replace: true })}>
         <TabsList className="no-print">
