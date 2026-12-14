@@ -45,6 +45,14 @@ function DealBody() {
   const trucks = useQuery(q.trucks(dealId));
   const expenses = useQuery(q.expenses(dealId));
   const ledger = useQuery(q.dealLedger(dealId));
+  const rateUnit = useQuery({
+    queryKey: ["deal-rate-unit", dealId],
+    queryFn: async () => {
+      const r = await supabase.from("deals").select("purchase_rate_unit").eq("id", dealId).single();
+      if (r.error) throw new Error(r.error.message);
+      return r.data.purchase_rate_unit;
+    },
+  });
   const [editOpen, setEditOpen] = useState(false);
   const [truckOpen, setTruckOpen] = useState(false);
   const [truckEdit, setTruckEdit] = useState<TruckRow | null>(null);
@@ -206,6 +214,7 @@ function DealBody() {
               <div className="overflow-x-auto"><Table>
                 <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Transporter</TableHead><TableHead>Status</TableHead>
                   <TableHead className="text-right">Loaded (kg)</TableHead><TableHead className="text-right">Delivered (kg)</TableHead><TableHead className="text-right">Shortage</TableHead>
+                  <TableHead className="text-right">Charge</TableHead>
                   <TableHead className="text-right">Freight</TableHead><TableHead className="text-right">Paid</TableHead><TableHead className="text-right">Due</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
                 <TableBody>
                   {tr.map((t) => { const due = n(t.freight_amount) - n(t.freight_paid); return (
@@ -215,6 +224,7 @@ function DealBody() {
                       <TableCell className="text-right tabular-nums">{num(t.supplier_net_kg)}</TableCell>
                       <TableCell className="text-right tabular-nums">{t.buyer_net_kg == null ? "—" : num(t.buyer_net_kg)}</TableCell>
                       <TableCell className="text-right tabular-nums">{t.shortage_kg == null ? "—" : `${num(t.shortage_kg)} kg (${num(t.shortage_pct)}%)`}</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">{t.freight_rate == null ? "—" : `${inr(t.freight_rate)} / ${t.freight_rate_unit === "mt" ? "MT" : "Qtl"}`}</TableCell>
                       <TableCell className="text-right tabular-nums">{inr(t.freight_amount)}</TableCell><TableCell className="text-right tabular-nums">{inr(t.freight_paid)}</TableCell>
                       <TableCell className="text-right tabular-nums">{inr(due)}</TableCell>
                       <TableCell className="no-print whitespace-nowrap text-right">{!locked && t.id && <>
@@ -226,7 +236,7 @@ function DealBody() {
                   ); })}
                   <TableRow className="font-semibold"><TableCell colSpan={3}>Total</TableCell>
                     <TableCell className="text-right tabular-nums">{num(d.loaded_kg)}</TableCell><TableCell className="text-right tabular-nums">{num(d.delivered_kg)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{num(d.shortage_kg)} kg</TableCell><TableCell className="text-right tabular-nums">{inr(d.freight_total)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{num(d.shortage_kg)} kg</TableCell><TableCell /><TableCell className="text-right tabular-nums">{inr(d.freight_total)}</TableCell>
                     <TableCell className="text-right tabular-nums">{inr(d.transport_paid)}</TableCell><TableCell className="text-right tabular-nums">{inr(d.transport_balance)}</TableCell><TableCell className="no-print" /></TableRow>
                 </TableBody>
               </Table></div>
@@ -249,7 +259,7 @@ function DealBody() {
           {raw.data ? <DealForm deal={raw.data} onCancel={() => setEditOpen(false)} onSaved={() => { setEditOpen(false); refresh(); }} /> : <p className="text-sm text-muted-foreground">Loading…</p>}
         </DialogContent>
       </Dialog>
-      <TruckDialog open={truckOpen} onOpenChange={setTruckOpen} dealId={dealId} truck={truckEdit} onSaved={refresh} />
+      <TruckDialog open={truckOpen} onOpenChange={setTruckOpen} dealId={dealId} truck={truckEdit} rateUnit={rateUnit.data ?? "quintal"} onSaved={refresh} />
       <ExpenseDialog open={expOpen} onOpenChange={setExpOpen} dealId={dealId} side={expSide} expense={expEdit} onSaved={refresh} />
       <Dialog open={!!proof} onOpenChange={(o) => { if (!o) setProof(null); }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">

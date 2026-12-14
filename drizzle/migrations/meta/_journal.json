@@ -8,6 +8,27 @@
       "when": 1797248285550,
       "tag": "0000_restore_remix_starting_records",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797254220750,
+      "tag": "0001_truck_freight_charge_per_unit",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797254382112,
+      "tag": "0002_truck_freight_charge_unit",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797254447647,
+      "tag": "0003_truck_summary_freight_columns",
+      "breakpoints": true
     }
   ]
 }

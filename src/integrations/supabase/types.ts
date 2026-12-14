@@ -306,6 +306,8 @@ export type Database = {
           driver_mobile: string | null
           driver_name: string | null
           freight_amount: number
+          freight_rate: number | null
+          freight_rate_unit: Database["public"]["Enums"]["rate_unit"]
           id: string
           loading_date: string | null
           lr_no: string | null
@@ -325,6 +327,8 @@ export type Database = {
           driver_mobile?: string | null
           driver_name?: string | null
           freight_amount?: number
+          freight_rate?: number | null
+          freight_rate_unit?: Database["public"]["Enums"]["rate_unit"]
           id?: string
           loading_date?: string | null
           lr_no?: string | null
@@ -343,6 +347,8 @@ export type Database = {
           driver_mobile?: string | null
           driver_name?: string | null
           freight_amount?: number
+          freight_rate?: number | null
+          freight_rate_unit?: Database["public"]["Enums"]["rate_unit"]
           id?: string
           loading_date?: string | null
           lr_no?: string | null
@@ -1943,6 +1949,8 @@ export type Database = {
           driver_name: string | null
           freight_amount: number | null
           freight_paid: number | null
+          freight_rate: number | null
+          freight_rate_unit: Database["public"]["Enums"]["rate_unit"] | null
           id: string | null
           loading_date: string | null
           lr_no: string | null
