@@ -78,11 +78,8 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
           <div className="space-y-1"><Label htmlFor="freight">Agreed freight price per {unitLabel} (₹)</Label>
             <Input id="freight" type="number" min={0} step="0.01" value={f.freight_rate ?? 0} onChange={(e) => set("freight_rate", Number(e.target.value))} />
           </div>
-          <div className="space-y-1"><Label htmlFor="freight-qty">Freight quantity (kg)</Label>
-            <Input id="freight-qty" type="number" min={0} step="0.001" value={f.freight_qty_kg ?? f.buyer_net_kg ?? ""} placeholder="Unloaded weight"
-              onChange={(e) => set("freight_qty_kg", e.target.value === "" ? null : Number(e.target.value))} />
           </div>
-          <p className="text-xs text-muted-foreground sm:col-span-2">Quantity defaults to the unloaded weight and can be changed. Freight for this truck: {inr(freight)}.</p>
+          <p className="text-xs text-muted-foreground sm:col-span-2">Freight is worked out from the unloaded weight entered in the Buyer tab. Freight for this truck: {inr(freight)}.</p>
           <p className="text-xs text-muted-foreground sm:col-span-2">{f.paid_by === "supplier" ? "Deducted from the supplier payment; not charged to our profit." : f.paid_by === "buyer" ? "Added to the buyer’s bill; not charged to our profit." : "Included in our transport expense and profit calculation."}</p>
           <div className="space-y-1 sm:col-span-2"><Label>Remarks</Label><Textarea rows={2} value={f.remarks ?? ""} onChange={(e) => set("remarks", e.target.value)} /></div>
           <p className="text-xs text-muted-foreground sm:col-span-2">Freight advances and payments are recorded with “Pay freight” so each rupee is counted once.</p>
