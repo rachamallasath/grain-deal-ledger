@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pencil, Printer } from "lucide-react";
 import { AppShell } from "@/components/crm/app-shell";
+import { SettlementsList } from "@/components/crm/settlement-form";
 import { AdjustmentsList } from "@/components/crm/adjustment-form";
 import { DocumentsPanel } from "@/components/crm/documents-panel";
 import { LedgerTable } from "@/components/crm/ledger-table";
@@ -87,6 +88,7 @@ function PartyBody() {
         )}
       </Section>
       <AdjustmentsList partyId={partyId} />
+      <SettlementsList partyId={partyId} />
       <Section title="Ledger" actions={<Button asChild size="sm" variant="outline"><Link to="/ledgers" search={{ party: partyId }}>Open with date filter</Link></Button>}>
         <LedgerTable rows={ledger.data ?? []} opening={0} running showDeal />
       </Section>

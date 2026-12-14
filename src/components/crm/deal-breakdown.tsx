@@ -6,7 +6,7 @@ import { q, n, type DealSummary, type TruckSummary } from "@/lib/db";
 import { fmtDate, inr, kg } from "@/lib/format";
 import { Section } from "./ui-bits";
 
-type Expense = { id: string | null; side: string | null; paid_by: string | null; category_name: string | null; description: string | null; expense_date: string | null; taxable: number | null; tax: number | null; total: number | null; payee_name: string | null };
+type Expense = { id: string | null; side: string | null; paid_by: string | null; payer: string | null; category_name: string | null; description: string | null; expense_date: string | null; taxable: number | null; tax: number | null; total: number | null; payee_name: string | null };
 type Line = { label: string; detail?: string; amount: number };
 type Key = string;
 
@@ -17,6 +17,8 @@ const who = (v: string | null | undefined) => (v === "supplier" ? "Seller" : v =
 /** Profit summary and receivables/payables where every row opens the items and working behind its figure. */
 export function DealBreakdown({ d, trucks, expenses }: { d: DealSummary; trucks: TruckSummary[]; expenses: Expense[] }) {
   const adj = useQuery(q.adjustments({ deal_id: d.id ?? "" }));
+  const cross = useQuery(q.crossDues(d.id ?? ""));
+  const settled = useQuery(q.settlements({ deal_id: d.id ?? "" }));
   const [open, setOpen] = useState<Key | null>(null);
   const live = trucks.filter((t) => t.status !== "cancelled");
   const ours = (side: string) => expenses.filter((e) => e.side === side && e.paid_by === "us");
@@ -42,10 +44,31 @@ export function DealBreakdown({ d, trucks, expenses }: { d: DealSummary; trucks:
     amount: a.treatment === "debit" ? n(a.amount) : -n(a.amount) }));
   const gst = (applicable: boolean | null, pct: number | null, tax: number | null): Line[] => applicable ? [{ label: `GST ${n(pct)}%`, amount: n(tax) }] : [];
 
-  const recovery = (side: string) => [
-    ...freightLines((t) => t.paid_by === side),
-    ...expLines(expenses.filter((e) => e.paid_by === side)),
+  /** Charges this side bears that someone else paid (+), less charges this side paid for someone else (−). */
+  const recovery = (side: string): Line[] => [
+    ...freightLines((t) => t.paid_by === side && t.payer !== side),
+    ...expLines(expenses.filter((e) => e.paid_by === side && e.payer !== side)),
+    ...[...freightLines((t) => t.payer === side && t.paid_by !== side), ...expLines(expenses.filter((e) => e.payer === side && e.paid_by !== side))]
+      .map((l) => ({ ...l, label: `${l.label} (paid by them for ${side === "supplier" ? "the seller's" : "the buyer's"} counterpart)`, amount: -l.amount })),
   ];
+  const pairLabel = (borne: string | null, payer: string | null) =>
+    borne === "us" ? `We owe ${who(payer)}` : payer === "us" ? `${who(borne)} owes us` : `${who(borne)} owes ${who(payer)}`;
+  const pairNote = (borne: string | null, payer: string | null) =>
+    borne === "us" ? `${who(payer)} paid a cost that is ours, so it is credited to ${who(payer)}'s balance with us.`
+      : payer === "us" ? `We paid a charge ${who(borne)} bears, so it is added to what ${who(borne)} settles with us.`
+      : `${who(payer)} paid a charge ${who(borne)} bears. It is settled through us: charged to ${who(borne)} and credited to ${who(payer)}.`;
+  const crossRows = (cross.data ?? []).filter((c) => n(c.amount) > 0).map((c) => ({ key: `Between: ${pairLabel(c.borne, c.payer)}`, c }));
+  const liveSettled = (settled.data ?? []).filter((s) => s.status !== "cancelled");
+  const directLines = (role: "supplier" | "buyer"): Line[] => liveSettled.flatMap((s) => {
+    const party = role === "supplier" ? d.supplier_id : d.buyer_id;
+    const got = s.to_party_id === party && s.to_deal_id === d.id;
+    const gave = s.from_party_id === party && s.from_deal_id === d.id;
+    if (!got && !gave) return [];
+    const label = got ? `Paid directly by ${s.from_party_name ?? ""} (${s.settlement_no ?? ""})` : `Paid directly to ${s.to_party_name ?? ""} (${s.settlement_no ?? ""})`;
+    // seller: receiving reduces what we owe; buyer: paying reduces what they owe us
+    const sign = role === "supplier" ? (got ? -1 : 1) : (gave ? -1 : 1);
+    return [{ label, detail: `${fmtDate(s.settlement_date)}${s.description ? ` · ${s.description}` : ""} · no cash through us`, amount: sign * n(s.amount) }];
+  });
 
   const items: Record<Key, { title: string; total: number; lines: Line[]; note?: string }> = {
     Sales: { title: "Sales", total: n(d.sales_amount), lines: weightLines("s"), note: "Buyer's net (unloaded) weight × sale rate." },
@@ -57,19 +80,31 @@ export function DealBreakdown({ d, trucks, expenses }: { d: DealSummary; trucks:
     "Other adjustments": { title: "Other adjustments", total: n(d.adjustment_net), lines: adjLines, note: "Debit to a party adds to profit; credit reduces it." },
     "Receivable from buyer": { title: "Receivable from buyer", total: n(d.buyer_balance), lines: [
       { label: "Sales amount", amount: n(d.sales_amount) }, ...gst(d.s_gst_applicable, d.s_gst_pct, d.sales_tax),
-      ...recovery("buyer").map((l) => ({ ...l, label: `Added to bill: ${l.label}` })),
-      { label: "Received so far", amount: -n(d.buyer_received) }] },
+      ...recovery("buyer").map((l) => ({ ...l, label: `${l.amount < 0 ? "Credited" : "Added to bill"}: ${l.label}` })),
+      { label: "Received so far", amount: -n(d.buyer_received) }, ...directLines("buyer")] },
     "Payable to seller": { title: "Payable to seller", total: n(d.supplier_balance), lines: [
       { label: "Purchase amount", amount: n(d.purchase_amount) }, ...gst(d.p_gst_applicable, d.p_gst_pct, d.purchase_tax),
-      ...recovery("supplier").map((l) => ({ ...l, label: `Deducted: ${l.label}`, amount: -l.amount })),
-      { label: "Paid so far", amount: -n(d.supplier_paid) }] },
+      ...recovery("supplier").map((l) => ({ ...l, label: `${l.amount < 0 ? "Credited" : "Deducted"}: ${l.label}`, amount: -l.amount })),
+      { label: "Paid so far", amount: -n(d.supplier_paid) }, ...directLines("supplier")] },
     "Payable to transporters": { title: "Payable to transporters", total: n(d.transport_balance), lines: [
-      ...freightLines(() => true), ...expLines(expenses.filter((e) => e.side === "transport")),
+      ...freightLines((t) => (t.payer ?? "us") === "us"),
       { label: "Paid so far", amount: -n(d.transport_paid) }] },
     "Payable for other expenses": { title: "Payable for other expenses", total: Math.max(n(d.expense_payable) - n(d.other_paid), 0), lines: [
-      ...expLines(expenses.filter((e) => e.side !== "transport")), { label: "Paid so far", amount: -n(d.other_paid) }],
+      ...expLines(expenses.filter((e) => (e.payer ?? "us") === "us")), { label: "Paid so far", amount: -n(d.other_paid) }],
       note: "Expenses owed to labour, brokers and other payees." },
   };
+
+  for (const { key, c } of crossRows) {
+    items[key] = { title: key, total: n(c.amount), note: pairNote(c.borne, c.payer), lines: [
+      ...freightLines((t) => t.paid_by === c.borne && t.payer === c.payer),
+      ...expLines(expenses.filter((e) => e.paid_by === c.borne && e.payer === c.payer))] };
+  }
+  const directKey = "Paid directly between parties";
+  if (liveSettled.length > 0) {
+    items[directKey] = { title: directKey, total: liveSettled.reduce((s, x) => s + n(x.amount), 0), note: "One party paid another on our behalf. No cash passed through us; both balances with us were adjusted.",
+      lines: liveSettled.map((s) => ({ label: `${s.settlement_no ?? ""} — ${s.from_party_name ?? ""} paid ${s.to_party_name ?? ""}`,
+        detail: `${fmtDate(s.settlement_date)}${s.from_deal_no && s.from_deal_no !== s.to_deal_no ? ` · payer's deal ${s.from_deal_no}` : ""}${s.to_deal_no && s.from_deal_no !== s.to_deal_no ? ` · receiver's deal ${s.to_deal_no}` : ""}${s.description ? ` · ${s.description}` : ""}`, amount: n(s.amount) })) };
+  }
 
   const toggle = (k: Key) => setOpen((o) => (o === k ? null : k));
   const detail = (k: Key) => {
@@ -98,7 +133,7 @@ export function DealBreakdown({ d, trucks, expenses }: { d: DealSummary; trucks:
   const row = (label: Key) => (
     <div key={label}>
       <button type="button" aria-expanded={open === label} onClick={() => toggle(label)} className="group flex w-full items-center justify-between gap-2 border-b py-1 text-left hover:bg-muted/50">
-        <span className="flex items-center gap-1 text-muted-foreground"><ChevronRight className={`h-3.5 w-3.5 shrink-0 no-print transition-transform ${open === label ? "rotate-90" : ""}`} />{label}</span>
+        <span className="flex items-center gap-1 text-muted-foreground"><ChevronRight className={`h-3.5 w-3.5 shrink-0 no-print transition-transform ${open === label ? "rotate-90" : ""}`} />{label.replace(/^Between: /, "")}</span>
         <span className="tabular-nums">{inr(items[label]?.total)}</span>
       </button>
       {open === label && detail(label)}
@@ -132,6 +167,16 @@ export function DealBreakdown({ d, trucks, expenses }: { d: DealSummary; trucks:
         <div className="grid gap-y-1 text-sm">
           {(["Receivable from buyer", "Payable to seller", "Payable to transporters", "Payable for other expenses"] as Key[]).map(row)}
         </div>
+      </Section>
+      <Section title="Between parties">
+        {crossRows.length === 0 && liveSettled.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nothing between the parties on this deal. A row appears here when one side pays a charge another side bears, or when one party pays another directly.</p>
+        ) : (
+          <div className="grid gap-y-1 text-sm">
+            {crossRows.map((r) => row(r.key))}
+            {liveSettled.length > 0 && row(directKey)}
+          </div>
+        )}
       </Section>
     </>
   );

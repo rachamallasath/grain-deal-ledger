@@ -35,3 +35,5 @@ use the editor.
 - Money and weight rules live in the database (views + posting triggers); the UI only displays view columns and never recomputes profit or balances, so numbers cannot drift from the ledger.
 - Async handlers must not `return toast.x()`: `noImplicitReturns` is on; call the toast, then `return;`.
 - A remixed backend lacks the signup trigger on `auth.users` and the starting rows (commodities, system accounts, expense categories); `drizzle/migrations/0000_*` restores them.
+- A payment made by one party to another on our behalf is a `party_settlements` row posted through `create_settlement` (no cash account); when it links two different deals it posts one entry per deal through the `SETTLE` clearing account so each deal ledger shows only its own side.
+- `psql` in the sandbox cannot execute the posting functions; rollback-only checks in `db/tests` that call them must run through a signed-in session or the SQL data tool.

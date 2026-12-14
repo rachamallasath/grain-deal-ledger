@@ -28,3 +28,5 @@ begin
     execute 'create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user()';
   end if;
 end $$;
+insert into public.accounts(code,name,kind,is_system) values ('SETTLE','Direct Settlement Clearing','equity',true)
+on conflict (code) do nothing;

@@ -1025,6 +1025,127 @@ export type Database = {
           },
         ]
       }
+      party_settlements: {
+        Row: {
+          amount: number
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          client_ref: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          from_deal_id: string | null
+          from_party_id: string
+          id: string
+          is_sample: boolean
+          reference: string | null
+          settlement_date: string
+          settlement_no: string | null
+          status: string
+          to_deal_id: string | null
+          to_party_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          client_ref?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          from_deal_id?: string | null
+          from_party_id: string
+          id?: string
+          is_sample?: boolean
+          reference?: string | null
+          settlement_date?: string
+          settlement_no?: string | null
+          status?: string
+          to_deal_id?: string | null
+          to_party_id: string
+        }
+        Update: {
+          amount?: number
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          client_ref?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          from_deal_id?: string | null
+          from_party_id?: string
+          id?: string
+          is_sample?: boolean
+          reference?: string | null
+          settlement_date?: string
+          settlement_no?: string | null
+          status?: string
+          to_deal_id?: string | null
+          to_party_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "party_settlements_from_deal_id_fkey"
+            columns: ["from_deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_from_deal_id_fkey"
+            columns: ["from_deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_from_party_id_fkey"
+            columns: ["from_party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_from_party_id_fkey"
+            columns: ["from_party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_to_deal_id_fkey"
+            columns: ["to_deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_to_deal_id_fkey"
+            columns: ["to_deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_to_party_id_fkey"
+            columns: ["to_party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_to_party_id_fkey"
+            columns: ["to_party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_allocations: {
         Row: {
           amount: number
@@ -1529,6 +1650,17 @@ export type Database = {
           },
         ]
       }
+      deal_cross_dues: {
+        Row: {
+          amount: number | null
+          borne: string | null
+          deal_id: string | null
+          items: number | null
+          payer: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       deal_ledger: {
         Row: {
           created_at: string | null
@@ -1558,6 +1690,7 @@ export type Database = {
           buyer_payment_terms: string | null
           buyer_received: number | null
           buyer_recovery: number | null
+          buyer_settled_direct: number | null
           commodity_id: string | null
           commodity_name: string | null
           created_at: string | null
@@ -1629,6 +1762,7 @@ export type Database = {
           supplier_paid: number | null
           supplier_payment_terms: string | null
           supplier_recovery: number | null
+          supplier_settled_direct: number | null
           transport_balance: number | null
           transport_exp: number | null
           transport_exp_other: number | null
@@ -1897,6 +2031,91 @@ export type Database = {
           },
         ]
       }
+      settlement_summary: {
+        Row: {
+          amount: number | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          client_ref: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          from_deal_id: string | null
+          from_deal_no: string | null
+          from_party_id: string | null
+          from_party_name: string | null
+          id: string | null
+          is_sample: boolean | null
+          reference: string | null
+          settlement_date: string | null
+          settlement_no: string | null
+          status: string | null
+          to_deal_id: string | null
+          to_deal_no: string | null
+          to_party_id: string | null
+          to_party_name: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "party_settlements_from_deal_id_fkey"
+            columns: ["from_deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_from_deal_id_fkey"
+            columns: ["from_deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_from_party_id_fkey"
+            columns: ["from_party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_from_party_id_fkey"
+            columns: ["from_party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_to_deal_id_fkey"
+            columns: ["to_deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_to_deal_id_fkey"
+            columns: ["to_deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_to_party_id_fkey"
+            columns: ["to_party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_settlements_to_party_id_fkey"
+            columns: ["to_party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tally_voucher_queue: {
         Row: {
           amount: number | null
@@ -2034,12 +2253,17 @@ export type Database = {
         Args: { _payment_id: string; _reason: string }
         Returns: undefined
       }
+      cancel_settlement: {
+        Args: { _id: string; _reason: string }
+        Returns: undefined
+      }
       cost_note: { Args: { _borne: string; _payer: string }; Returns: string }
       create_adjustment: { Args: { _adj: Json }; Returns: string }
       create_payment: {
         Args: { _allocations?: Json; _payment: Json }
         Returns: string
       }
+      create_settlement: { Args: { _s: Json }; Returns: string }
       fy_label: { Args: { d: string }; Returns: string }
       generate_sample_data: { Args: Record<PropertyKey, never>; Returns: Json }
       gst_split: {
@@ -2060,6 +2284,10 @@ export type Database = {
       }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       next_number: { Args: { _d: string; _prefix: string }; Returns: string }
+      party_control: {
+        Args: { _deal: string; _party: string }
+        Returns: string
+      }
       party_word: { Args: { _v: string }; Returns: string }
       rate_per_kg: {
         Args: { _rate: number; _unit: Database["public"]["Enums"]["rate_unit"] }

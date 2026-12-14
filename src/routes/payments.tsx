@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Download, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/crm/app-shell";
+import { SettlementsList } from "@/components/crm/settlement-form";
 import { PaymentDialog } from "@/components/crm/payment-form";
 import { PaymentDetailDialog } from "@/components/crm/payment-detail";
 import { PeriodFilter } from "@/components/crm/period-filter";
@@ -101,6 +102,7 @@ function PaymentsBody() {
           ))}</TableBody>
         </Table></div>
       )}
+      <SettlementsList />
       <PaymentDialog open={open} onOpenChange={setOpen} />
       <PaymentDetailDialog payment={selected} onClose={() => setSelected(null)} />
       <Dialog open={cancelId !== null} onOpenChange={(o) => { if (!o) setCancelId(null); }}>

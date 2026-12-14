@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { z } from "zod";
 import { Download, Plus, Printer } from "lucide-react";
+import { SettlementsList } from "@/components/crm/settlement-form";
 import { AdjustmentDialog, AdjustmentsList } from "@/components/crm/adjustment-form";
 import { AppShell } from "@/components/crm/app-shell";
 import { LedgerTable, runningBalances } from "@/components/crm/ledger-table";
@@ -82,6 +83,7 @@ function LedgersBody() {
               <p className="mt-2 text-xs text-muted-foreground">Dr balance means the party owes you; Cr balance means you owe the party.</p>
             </Section>
             <AdjustmentsList partyId={party} />
+            <SettlementsList partyId={party} />
           </>
         )}
       </TabsContent>

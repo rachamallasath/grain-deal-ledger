@@ -14,6 +14,7 @@ import { PaymentDialog, type PaymentPreset } from "@/components/crm/payment-form
 import { AdjustmentsList } from "@/components/crm/adjustment-form";
 import { WeightDialog, type WeighMode, type WeighTruck } from "@/components/crm/weight-dialog";
 import { DocumentsPanel } from "@/components/crm/documents-panel";
+import { SettlementsList } from "@/components/crm/settlement-form";
 import { DealBreakdown } from "@/components/crm/deal-breakdown";
 import { LedgerTable } from "@/components/crm/ledger-table";
 import { Empty, Field, Money, Section, StatCard, StatusBadge } from "@/components/crm/ui-bits";
@@ -245,6 +246,7 @@ function DealBody() {
           <Section title="Deal ledger"><LedgerTable rows={led} showParty /></Section>
           {expenseList("other", "Other expenses")}
           <AdjustmentsList dealId={dealId} locked={locked} />
+          <SettlementsList dealId={dealId} locked={locked} preset={{ ...(d.buyer_id ? { fromPartyId: d.buyer_id } : {}), ...(d.supplier_id ? { toPartyId: d.supplier_id } : {}), fromDealId: dealId, toDealId: dealId }} />
           <div className="no-print"><DocumentsPanel link={{ deal_id: dealId }} trucks={tr.map((t) => ({ id: t.id, vehicle_no: t.vehicle_no }))} /></div>
         </TabsContent>
       </Tabs>

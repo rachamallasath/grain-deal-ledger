@@ -13,4 +13,7 @@
 - [x] Base editable freight quantity on unloaded weight and show the agreed freight price in truck details
 - [x] Add Seller/Buyer/Us responsibility to freight and transport expenses with the confirmed balance treatment
 - [x] Repair the truck window after the freight quantity field was removed
+- [x] Restore starting records after the latest remix
+- [x] Direct settlements between parties (database, form, lists, ledgers, Master Accounts)
+- [x] Between parties rows in the deal's receivables and payables
 - [ ] Confirm on screen that truck freight follows the unloaded weight entered in the Buyer tab

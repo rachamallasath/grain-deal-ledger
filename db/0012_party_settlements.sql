@@ -24,9 +24,15 @@ create index party_settlements_from_party on public.party_settlements(from_party
 create index party_settlements_to_party on public.party_settlements(to_party_id);
 create index party_settlements_from_deal on public.party_settlements(from_deal_id);
 create index party_settlements_to_deal on public.party_settlements(to_deal_id);
+grant select on public.party_settlements to authenticated;
+grant all on public.party_settlements to service_role;
 alter table public.party_settlements enable row level security;
 create policy "staff read settlements" on public.party_settlements for select to authenticated using ((select public.is_staff()));
 create trigger audit_settlements after insert or update or delete on public.party_settlements for each row execute function public.trg_audit();
+
+-- clearing account used only when a settlement links two different deals (always nets to zero)
+insert into public.accounts(code,name,kind,is_system) values ('SETTLE','Direct Settlement Clearing','equity',true)
+on conflict (code) do nothing;
 
 -- which control account holds this party's balance, in the context of a deal when given
 create or replace function public.party_control(_party uuid, _deal uuid) returns uuid
@@ -42,6 +48,7 @@ $$;
 create or replace function public.create_settlement(_s jsonb) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare v_from uuid; v_to uuid; v_fd uuid; v_td uuid; v_amt numeric; v_date date; existing uuid; sid uuid; fname text; tname text; v_desc text;
+  fdno text; tdno text; v_sample boolean; v_no text;
 begin
   if not can_post() then raise exception 'Not authorised'; end if;
   if (_s->>'client_ref') is not null then
@@ -51,7 +58,7 @@ begin
   v_from := nullif(_s->>'from_party_id','')::uuid; v_to := nullif(_s->>'to_party_id','')::uuid;
   v_fd := nullif(_s->>'from_deal_id','')::uuid; v_td := nullif(_s->>'to_deal_id','')::uuid;
   v_amt := round((_s->>'amount')::numeric, 2);
-  v_date := coalesce((_s->>'settlement_date')::date, current_date);
+  v_date := coalesce(nullif(_s->>'settlement_date','')::date, current_date);
   v_desc := nullif(trim(coalesce(_s->>'description','')),'');
   select name into fname from parties where id = v_from;
   select name into tname from parties where id = v_to;
@@ -59,20 +66,41 @@ begin
   if tname is null then raise exception 'Choose who received the money'; end if;
   if v_from = v_to then raise exception 'Payer and receiver must be different parties'; end if;
   if v_amt is null or v_amt <= 0 then raise exception 'Amount must be greater than zero'; end if;
-  if v_fd is not null and not exists(select 1 from deals where id = v_fd and v_from in (supplier_id, buyer_id)) then
-    raise exception 'The payer is not a party to the chosen deal'; end if;
-  if v_td is not null and not exists(select 1 from deals where id = v_td and v_to in (supplier_id, buyer_id)) then
-    raise exception 'The receiver is not a party to the chosen deal'; end if;
+  if v_fd is not null then
+    select deal_no into fdno from deals where id = v_fd and v_from in (supplier_id, buyer_id);
+    if not found then raise exception 'The payer is not a party to the chosen deal'; end if;
+  end if;
+  if v_td is not null then
+    select deal_no into tdno from deals where id = v_td and v_to in (supplier_id, buyer_id);
+    if not found then raise exception 'The receiver is not a party to the chosen deal'; end if;
+  end if;
+  v_sample := coalesce((_s->>'is_sample')::boolean,false)
+    or exists(select 1 from parties where id in (v_from, v_to) and is_sample)
+    or exists(select 1 from deals where id in (v_fd, v_td) and is_sample);
+  v_no := next_number('ST', v_date);
   insert into party_settlements(settlement_no, settlement_date, from_party_id, to_party_id, from_deal_id, to_deal_id, amount, description, reference, client_ref, is_sample)
-  values (next_number('ST', v_date), v_date, v_from, v_to, v_fd, v_td, v_amt, v_desc, nullif(_s->>'reference',''), (_s->>'client_ref')::uuid,
-          coalesce((_s->>'is_sample')::boolean,false))
+  values (v_no, v_date, v_from, v_to, v_fd, v_td, v_amt, v_desc, nullif(_s->>'reference',''), nullif(_s->>'client_ref','')::uuid, v_sample)
   returning id into sid;
   -- receiver: we owe them less (or they owe us more) -> debit; payer: they owe us less (or we owe them more) -> credit
-  perform sync_entry('settlement', sid, v_date, coalesce(v_td, v_fd), null,
-    'Direct settlement – ' || fname || ' paid ' || tname || ' on our behalf' || coalesce(' – ' || v_desc, ''),
-    jsonb_build_array(
-      jsonb_build_object('account', party_control(v_to, v_td), 'party', v_to, 'debit', v_amt, 'credit', 0),
-      jsonb_build_object('account', party_control(v_from, v_fd), 'party', v_from, 'debit', 0, 'credit', v_amt)));
+  if v_fd is not null and v_td is not null and v_fd <> v_td then
+    -- two deals: one balanced entry per deal through the clearing account, so each deal's ledger shows its own side
+    perform sync_entry('settlement', sid, v_date, v_td, null,
+      'Direct settlement ' || v_no || ' – ' || tname || ' was paid directly by ' || fname || ' (deal ' || fdno || ') on our behalf, no cash through us' || coalesce(' – ' || v_desc, ''),
+      jsonb_build_array(
+        jsonb_build_object('account', party_control(v_to, v_td), 'party', v_to, 'debit', v_amt, 'credit', 0),
+        jsonb_build_object('account', acct('SETTLE'), 'party', null, 'debit', 0, 'credit', v_amt)));
+    perform sync_entry('settlement_out', sid, v_date, v_fd, null,
+      'Direct settlement ' || v_no || ' – ' || fname || ' paid ' || tname || ' (deal ' || tdno || ') directly on our behalf, no cash through us' || coalesce(' – ' || v_desc, ''),
+      jsonb_build_array(
+        jsonb_build_object('account', acct('SETTLE'), 'party', null, 'debit', v_amt, 'credit', 0),
+        jsonb_build_object('account', party_control(v_from, v_fd), 'party', v_from, 'debit', 0, 'credit', v_amt)));
+  else
+    perform sync_entry('settlement', sid, v_date, coalesce(v_td, v_fd), null,
+      'Direct settlement ' || v_no || ' – ' || fname || ' paid ' || tname || ' directly on our behalf, no cash through us' || coalesce(' – ' || v_desc, ''),
+      jsonb_build_array(
+        jsonb_build_object('account', party_control(v_to, v_td), 'party', v_to, 'debit', v_amt, 'credit', 0),
+        jsonb_build_object('account', party_control(v_from, v_fd), 'party', v_from, 'debit', 0, 'credit', v_amt)));
+  end if;
   return sid;
 end $$;
 
@@ -85,7 +113,7 @@ begin
   update party_settlements set status = 'cancelled', cancelled_at = now(), cancel_reason = _reason, cancelled_by = auth.uid()
     where id = _id and status = 'posted';
   if not found then raise exception 'Settlement not found or already cancelled'; end if;
-  for e in select id from journal_entries where source_type = 'settlement' and source_id = _id and not is_reversal and reversed_by_id is null loop
+  for e in select id from journal_entries where source_type in ('settlement','settlement_out') and source_id = _id and not is_reversal and reversed_by_id is null loop
     perform reverse_entry(e, 'settlement cancelled: ' || _reason);
   end loop;
 end $$;
@@ -100,6 +128,19 @@ join public.parties fp on fp.id = s.from_party_id
 join public.parties tp on tp.id = s.to_party_id
 left join public.deals fd on fd.id = s.from_deal_id
 left join public.deals td on td.id = s.to_deal_id;
+grant select on public.settlement_summary to authenticated;
+
+-- who owes whom inside a deal because one side paid a charge another side bears
+create view public.deal_cross_dues with (security_invoker = true) as
+select deal_id, borne, payer, sum(amount) as amount, count(*) as items from (
+  select t.deal_id, t.paid_by as borne, t.payer, t.freight_amount as amount
+    from public.deal_trucks t where t.status <> 'cancelled' and t.freight_amount > 0 and t.paid_by <> t.payer
+  union all
+  select e.deal_id, e.paid_by, e.payer, g.taxable + g.tax
+    from public.deal_expenses e cross join lateral public.gst_split(e.amount, e.gst_applicable, e.gst_pct, e.tax_inclusive) g
+    where e.paid_by <> e.payer
+) x group by deal_id, borne, payer;
+grant select on public.deal_cross_dues to authenticated;
 
 create or replace view public.deal_summary with (security_invoker = true) as
 with tk as (
@@ -188,8 +229,10 @@ with tk as (
   left join ex on ex.deal_id = d.id
 ), st as (
   select dd.id as deal_id,
-    coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.to_deal_id = dd.id and s.to_party_id = dd.supplier_id),0) as to_supplier,
-    coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.from_deal_id = dd.id and s.from_party_id = dd.buyer_id),0) as from_buyer
+    coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.to_deal_id = dd.id and s.to_party_id = dd.supplier_id),0)
+      - coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.from_deal_id = dd.id and s.from_party_id = dd.supplier_id),0) as to_supplier,
+    coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.from_deal_id = dd.id and s.from_party_id = dd.buyer_id and dd.buyer_id <> dd.supplier_id),0)
+      - coalesce((select sum(s.amount) from public.party_settlements s where s.status = 'posted' and s.to_deal_id = dd.id and s.to_party_id = dd.buyer_id and dd.buyer_id <> dd.supplier_id),0) as from_buyer
   from public.deals dd
 )
 select calc.*,
@@ -205,9 +248,9 @@ select calc.*,
   greatest(coalesce(rec.freight_we_owe,0) - transport_paid, 0) as transport_balance,
   case
     when status = 'cancelled' then 'unsettled'
-    when (supplier_paid + buyer_received + transport_paid + other_paid) = 0 then 'unsettled'
-    when supplier_paid + coalesce(adj.sup,0) + coalesce(rec.supplier_recovery,0) >= purchase_total
-      and buyer_received - coalesce(adj.buy,0) >= sales_total + coalesce(rec.buyer_recovery,0)
+    when (supplier_paid + buyer_received + transport_paid + other_paid) = 0 and coalesce(st.to_supplier,0) = 0 and coalesce(st.from_buyer,0) = 0 then 'unsettled'
+    when supplier_paid + coalesce(adj.sup,0) + coalesce(rec.supplier_recovery,0) + coalesce(st.to_supplier,0) >= purchase_total
+      and buyer_received - coalesce(adj.buy,0) + coalesce(st.from_buyer,0) >= sales_total + coalesce(rec.buyer_recovery,0)
       and transport_paid >= coalesce(rec.freight_we_owe,0) and (purchase_total + sales_total) > 0 then 'settled'
     else 'partially_settled' end as payment_status,
   coalesce(adj.net,0) as adjustment_net,
@@ -219,3 +262,54 @@ from calc
 left join adj on adj.deal_id = calc.id
 left join rec on rec.deal_id = calc.id
 left join st on st.deal_id = calc.id;
+
+
+-- sample-data removal also clears settlements that touch sample parties or deals
+CREATE OR REPLACE FUNCTION public.remove_sample_data()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if not (coalesce(auth.role(),'') in ('','service_role') or has_role(auth.uid(),'admin')) then raise exception 'Only admins can remove sample data'; end if;
+  if exists(select 1 from payments where not is_sample and party_id in (select id from parties where is_sample))
+     or exists(select 1 from deals where not is_sample and (supplier_id in (select id from parties where is_sample) or buyer_id in (select id from parties where is_sample)))
+     or exists(select 1 from adjustments where not is_sample and party_id in (select id from parties where is_sample) and deal_id is null) then
+    raise exception 'Some of your own deals or payments use a sample party. Remove or change those first.';
+  end if;
+  create temp table _sample_settlements on commit drop as
+    select id from party_settlements where is_sample
+      or from_party_id in (select id from parties where is_sample) or to_party_id in (select id from parties where is_sample)
+      or from_deal_id in (select id from deals where is_sample) or to_deal_id in (select id from deals where is_sample);
+  create temp table _sample_entries on commit drop as
+    select id from journal_entries where
+      deal_id in (select id from deals where is_sample) or payment_id in (select id from payments where is_sample)
+      or (source_type='opening' and source_id in (select id from parties where is_sample))
+      or (source_type='adjustment' and source_id in (select id from adjustments where is_sample or deal_id in (select id from deals where is_sample)))
+      or (source_type in ('settlement','settlement_out') and source_id in (select id from _sample_settlements));
+  perform set_config('app.allow_journal_update','on',true);
+  alter table journal_lines disable trigger journal_lines_guard;
+  alter table journal_entries disable trigger journal_entries_guard;
+  delete from journal_lines where entry_id in (select id from _sample_entries);
+  delete from journal_entries where id in (select id from _sample_entries);
+  alter table journal_lines enable trigger journal_lines_guard;
+  alter table journal_entries enable trigger journal_entries_guard;
+  delete from adjustments where is_sample or deal_id in (select id from deals where is_sample);
+  delete from party_settlements where id in (select id from _sample_settlements);
+  delete from payments where is_sample;
+  alter table deals disable trigger deals_bd;
+  alter table deal_trucks disable trigger trucks_post;
+  alter table deal_expenses disable trigger expenses_post;
+  delete from deals where is_sample;
+  alter table deals enable trigger deals_bd;
+  alter table deal_trucks enable trigger trucks_post;
+  alter table deal_expenses enable trigger expenses_post;
+  delete from parties where is_sample;
+  -- numbering restarts only where nothing real is left
+  if not exists(select 1 from deals) then delete from number_counters where scope like 'DL/%'; end if;
+  if not exists(select 1 from payments) then delete from number_counters where scope like 'PY/%' or scope like 'RC/%'; end if;
+  if not exists(select 1 from party_settlements) then delete from number_counters where scope like 'ST/%'; end if;
+  if not exists(select 1 from adjustments) then delete from number_counters where scope like 'AJ/%'; end if;
+  if not exists(select 1 from journal_entries) then delete from number_counters where scope like 'JV/%'; end if;
+end $function$;
