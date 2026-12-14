@@ -12,6 +12,7 @@ import { TruckDialog } from "@/components/crm/truck-form";
 import { ExpenseDialog } from "@/components/crm/expense-form";
 import { PaymentDialog, type PaymentPreset } from "@/components/crm/payment-form";
 import { AdjustmentsList } from "@/components/crm/adjustment-form";
+import { WeightDialog, type WeighMode, type WeighTruck } from "@/components/crm/weight-dialog";
 import { DocumentsPanel } from "@/components/crm/documents-panel";
 import { LedgerTable } from "@/components/crm/ledger-table";
 import { Empty, Field, Money, Section, StatCard, StatusBadge } from "@/components/crm/ui-bits";
@@ -51,6 +52,7 @@ function DealBody() {
   const [expSide, setExpSide] = useState<Side>("supplier");
   const [expEdit, setExpEdit] = useState<ExpenseRow | null>(null);
   const [payOpen, setPayOpen] = useState(false);
+  const [weigh, setWeigh] = useState<{ mode: WeighMode; truck: WeighTruck } | null>(null);
   const [preset, setPreset] = useState<PaymentPreset>({});
   const raw = useQuery({
     queryKey: ["deal", dealId, "raw"], enabled: editOpen,
@@ -163,19 +165,43 @@ function DealBody() {
 
         <TabsContent value="supplier" forceMount className="deal-print-tab space-y-4">
           <PartySide d={d} side="supplier" locked={locked} onPay={() => pay({ type: "supplier_payment", partyId: d.supplier_id ?? "", dealId, amount: Math.max(n(d.supplier_balance), 0) })} />
+          <Section title="Loading weights (purchase)" actions={!locked && <Button size="sm" variant="outline" onClick={() => void nav({ to: ".", search: { tab: "transport" }, replace: true })}><Plus className="h-4 w-4" />Add truck</Button>}>
+            {tr.length === 0 ? <Empty>Add a truck in the Transportation tab, then enter its loading weight here.</Empty> : (
+              <div className="overflow-x-auto"><Table>
+                <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Net weight (kg)</TableHead><TableHead className="text-right">Quintal</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
+                <TableBody>{tr.map((t) => { const v = t.supplier_net_kg; const has = v != null && n(v) > 0; return (
+                  <TableRow key={t.id}><TableCell className="font-medium">{t.vehicle_no}</TableCell><TableCell>{fmtDate(t.loading_date)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{has ? num(v) : "—"}</TableCell><TableCell className="text-right tabular-nums">{has ? num(n(v) / 100) : "—"}</TableCell>
+                    <TableCell className="no-print text-right">{!locked && t.id && <Button size="sm" variant={has ? "ghost" : "default"} onClick={() => setWeigh({ mode: "loading", truck: { id: t.id ?? "", vehicle_no: t.vehicle_no ?? "", supplier_net_kg: t.supplier_net_kg, buyer_net_kg: t.buyer_net_kg, loading_date: t.loading_date, delivery_date: t.delivery_date } })}>{has ? "Edit weight" : "Enter weight"}</Button>}</TableCell></TableRow>
+                ); })}</TableBody>
+              </Table></div>
+            )}
+          </Section>
           {expenseList("supplier", "Supplier-side expenses")}
           <Section title="Supplier ledger for this deal"><LedgerTable rows={led.filter((l) => l.party_id === d.supplier_id)} running opening={0} /></Section>
         </TabsContent>
 
         <TabsContent value="buyer" forceMount className="deal-print-tab space-y-4">
           <PartySide d={d} side="buyer" locked={locked} onPay={() => pay({ type: "buyer_receipt", partyId: d.buyer_id ?? "", dealId, amount: Math.max(n(d.buyer_balance), 0) })} />
+          <Section title="Unloading weights (sale)" actions={!locked && <Button size="sm" variant="outline" onClick={() => void nav({ to: ".", search: { tab: "transport" }, replace: true })}><Plus className="h-4 w-4" />Add truck</Button>}>
+            {tr.length === 0 ? <Empty>Add a truck in the Transportation tab, then enter its unloading weight here.</Empty> : (
+              <div className="overflow-x-auto"><Table>
+                <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Net weight (kg)</TableHead><TableHead className="text-right">Quintal</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
+                <TableBody>{tr.map((t) => { const v = t.buyer_net_kg; const has = v != null && n(v) > 0; return (
+                  <TableRow key={t.id}><TableCell className="font-medium">{t.vehicle_no}</TableCell><TableCell>{fmtDate(t.delivery_date)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{has ? num(v) : "—"}</TableCell><TableCell className="text-right tabular-nums">{has ? num(n(v) / 100) : "—"}</TableCell>
+                    <TableCell className="no-print text-right">{!locked && t.id && <Button size="sm" variant={has ? "ghost" : "default"} onClick={() => setWeigh({ mode: "unloading", truck: { id: t.id ?? "", vehicle_no: t.vehicle_no ?? "", supplier_net_kg: t.supplier_net_kg, buyer_net_kg: t.buyer_net_kg, loading_date: t.loading_date, delivery_date: t.delivery_date } })}>{has ? "Edit weight" : "Enter weight"}</Button>}</TableCell></TableRow>
+                ); })}</TableBody>
+              </Table></div>
+            )}
+          </Section>
           {expenseList("buyer", "Buyer-side expenses")}
           <Section title="Buyer ledger for this deal"><LedgerTable rows={led.filter((l) => l.party_id === d.buyer_id)} running opening={0} /></Section>
         </TabsContent>
 
         <TabsContent value="transport" forceMount className="deal-print-tab space-y-4">
           <Section title="Trucks" actions={!locked && <Button size="sm" onClick={() => { setTruckEdit(null); setTruckOpen(true); }}><Plus className="h-4 w-4" />Add truck</Button>}>
-            {tr.length === 0 ? <Empty>No trucks yet. Add a truck to record weights and freight.</Empty> : (
+            {tr.length === 0 ? <Empty>No trucks yet. Add a truck with its vehicle and freight details.</Empty> : (
               <div className="overflow-x-auto"><Table>
                 <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Transporter</TableHead><TableHead>Status</TableHead>
                   <TableHead className="text-right">Loaded (kg)</TableHead><TableHead className="text-right">Delivered (kg)</TableHead><TableHead className="text-right">Shortage</TableHead>
@@ -224,6 +250,7 @@ function DealBody() {
       </Dialog>
       <TruckDialog open={truckOpen} onOpenChange={setTruckOpen} dealId={dealId} truck={truckEdit} onSaved={refresh} />
       <ExpenseDialog open={expOpen} onOpenChange={setExpOpen} dealId={dealId} side={expSide} expense={expEdit} onSaved={refresh} />
+      <WeightDialog open={!!weigh} onOpenChange={(o) => { if (!o) setWeigh(null); }} mode={weigh?.mode ?? "loading"} truck={weigh?.truck ?? null} onSaved={refresh} />
       <PaymentDialog open={payOpen} onOpenChange={setPayOpen} preset={preset} />
     </div>
   );
